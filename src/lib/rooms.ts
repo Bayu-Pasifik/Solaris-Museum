@@ -76,6 +76,13 @@ export const rooms: Room[] = [
     guard: { id: 'calcharo', line: 'Know the monsters before you face them.' },
   },
   {
+    name: 'Loading Screens',
+    description: 'Pictures between places',
+    color: '#ff7a68',
+    path: '/loading',
+    guard: { id: 'shorekeeper', line: 'Between two places there is a road. Walk it with me while it loads.' },
+  },
+  {
     name: 'Echo Room',
     description: 'Echoes and Sonata sets',
     color: '#46c8ff',

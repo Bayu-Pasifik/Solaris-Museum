@@ -19,6 +19,7 @@ const ROOMS = [
     'map' => ['Map Room', 'Regions and area reports', '#7ecb55'],
     'bestiary' => ['Bestiary', 'Monsters and their records', '#e5544b'],
     'echo' => ['Echo Room', 'Echoes and Sonata sets', '#46c8ff'],
+    'loading' => ['Loading Screens', 'Pictures between places', '#ff7a68'],
 ];
 
 /** A JSON file of data/, or an empty list when it is missing or broken. */
@@ -98,6 +99,15 @@ function entry($room, $id, $sub)
                 'name' => $item['title'],
                 'text' => $item['text'] ?? '',
                 'picture' => $item['pictures'][0] ?? null,
+                'large' => true,
+            ] : null;
+
+        case 'loading':
+            $item = find(data('loading'), $id);
+            return $item ? [
+                'name' => $item['name'],
+                'text' => ($item['tips'][0]['text'] ?? '') ?: $item['wing'],
+                'picture' => $item['picture'] ?? null,
                 'large' => true,
             ] : null;
 

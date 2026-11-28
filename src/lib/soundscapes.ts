@@ -90,6 +90,15 @@ export const presets: Record<string, Preset> = {
     sound: 'blip',
     every: [6, 16],
   },
+  loading: {
+    root: 57,
+    chords: open,
+    pace: 9,
+    bell: 2.5,
+    air: { type: 'bandpass', frequency: 640, q: 0.5, level: 0.07 },
+    sound: 'blip',
+    every: [5, 12],
+  },
   documents: {
     root: 43,
     chords: minor,

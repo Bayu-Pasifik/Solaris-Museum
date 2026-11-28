@@ -1112,6 +1112,10 @@ h1 {
   background: #241d5c;
 }
 
+.ring-hall.cloud-hall .backdrop.sky {
+  background: #c9cdfa;
+}
+
 .ring-hall > .viewport {
   align-items: center;
   justify-content: flex-end;
@@ -1329,11 +1333,18 @@ h1 {
   }
 }
 
-.reader .panel > img {
+.reader .panel > img,
+.reader .panel > a > img {
   width: 100%;
   height: auto;
   border: var(--ink-border);
   border-radius: 14px;
+}
+
+/* Loading Screens: one heading for every tip. */
+.reader .panel article h3 {
+  margin: 14px 0 4px;
+  font: italic 800 17px / 1.3 var(--display);
 }
 
 .reader .notice {

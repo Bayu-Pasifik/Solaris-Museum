@@ -544,6 +544,35 @@ roofs, the stands and the floor are laid out in `src/lib/exchange.ts`; the scene
 `src/three/ExchangeScene.tsx`, and the two cities around the chats by
 `src/three/ExchangeMap.tsx`.
 
+## The Unfinished Road: walking in the Loading Screens room
+
+```bash
+node scripts/add-loading.mjs
+```
+
+This writes `public/data/loading.json` and `public/art/loading/`: every loading screen of the
+game with the tips shown on it. Screens that share a picture become one entry. The pictures are
+shrunk to 1280 pixels wide with ffmpeg (set `FFMPEG` to its path when it is not on PATH). Run it
+again with `--force` to download every picture again. The wing of a screen comes from the file
+name of its picture; a name that matches no part of the journey goes to "Chronicles".
+
+The page is `/loading`. "Ring" shows one wing as a ring of panels. In "First person" and "Third
+person" the visitor walks along a road in the sky that is still being built: the tiles fly into
+place just ahead, little robots carry the next ones, and each picture sharpens from big blocks as
+the visitor comes closer. The card below it turns through its tips. A puzzle at the end gets its
+last piece.
+
+The model is original low-poly work that is in Git, in `src/assets/loading/road.glb`, with its
+layout in `road.json` beside it. To change it, edit `scripts/build-road.py`, which uses
+`scripts/lowpoly.py`, and run:
+
+```bash
+blender --background --factory-startup --python scripts/build-road.py
+```
+
+The billboards and the floor are laid out in `src/lib/loading.ts`; the scene is drawn by
+`src/three/RoadScene.tsx` and `src/three/LoadingMap.tsx`.
+
 ## The search box
 
 One search box covers the Resonators, weapons, monsters, echoes, stories and documents. The
