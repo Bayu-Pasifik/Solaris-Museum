@@ -573,6 +573,37 @@ blender --background --factory-startup --python scripts/build-road.py
 The billboards and the floor are laid out in `src/lib/loading.ts`; the scene is drawn by
 `src/three/RoadScene.tsx` and `src/three/LoadingMap.tsx`.
 
+## The Spilled Satchel: walking in the Items room
+
+```bash
+node scripts/add-items.mjs
+```
+
+This writes `public/data/items.json` (the `Item` type is in `src/lib/items.ts`) and
+`public/art/items/`: every item of the game that has a name, with what it does, its story and
+its icon. Entries that the source lists twice appear once. The icons are shrunk to 192 pixels
+with ffmpeg (set `FFMPEG` to its path when it is not on PATH). Without `--force` it only
+downloads what is new. It does not need Blender.
+
+The page is `/items`. "Ring" shows one wing as a ring of panels. In "First person" and "Third
+person" the visitor, as small as a thimble, walks along a measuring tape over a giant's table
+where a satchel has spilled. Every item stands on a spool, a pile of buttons, a stack of
+matchboxes or a pile of books, with a ring in the color of its rarity; it hops up when the
+visitor comes to it. Jars, a ticking watch, a music box and other great things lie around, which
+differ from wing to wing, wind-up beetles run along the table, and at the end the satchel lifts
+its flap.
+
+The model is original low-poly work that is in Git, in `src/assets/items/satchel.glb`, with its
+layout in `satchel.json` beside it. To change it, edit `scripts/build-satchel.py`, which uses
+`scripts/lowpoly.py`, and run:
+
+```bash
+blender --background --factory-startup --python scripts/build-satchel.py
+```
+
+The stands and the floor are laid out in `src/lib/items.ts`; the scene is drawn by
+`src/three/SatchelScene.tsx` and `src/three/SatchelMap.tsx`.
+
 ## The search box
 
 One search box covers the Resonators, weapons, monsters, echoes, stories and documents. The

@@ -1341,6 +1341,19 @@ h1 {
   border-radius: 14px;
 }
 
+/* Items: an icon is shown whole, in the strip too. */
+.items-hall .volume img {
+  object-fit: contain;
+}
+
+/* The icon stands in the middle of the report, in a frame of its rarity. */
+.reader .panel > img.item-icon {
+  width: min(180px, 60%);
+  margin-inline: auto;
+  background: var(--chip);
+  border-width: 4px;
+}
+
 /* Loading Screens: one heading for every tip. */
 .reader .panel article h3 {
   margin: 14px 0 4px;

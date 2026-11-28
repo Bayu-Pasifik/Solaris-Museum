@@ -99,6 +99,15 @@ export const presets: Record<string, Preset> = {
     sound: 'blip',
     every: [5, 12],
   },
+  items: {
+    root: 54,
+    chords: major,
+    pace: 9,
+    bell: 2,
+    air: { type: 'lowpass', frequency: 340, q: 0.5, level: 0.07 },
+    sound: 'tick',
+    every: [2, 5],
+  },
   documents: {
     root: 43,
     chords: minor,
