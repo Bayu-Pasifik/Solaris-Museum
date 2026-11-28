@@ -1,6 +1,7 @@
 """Steps that the character and the weapon converter share. Runs inside Blender."""
 
 import json
+import math
 import os
 import re
 import sys
@@ -9,6 +10,7 @@ import bmesh
 import bpy
 import numpy as np
 from io_scene_gltf2.io.exp import meshopt
+from mathutils import Quaternion, Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools", "ueformat", "src"))
@@ -19,6 +21,21 @@ TEXTURE_SIZE = 1024
 # visible steps and shift keyframe times, so the animation stutters.
 QUAT_BITS = 16
 EXP_BITS = 18
+
+# A bone of an outfit counts as another bone than the one of the same name in the first
+# outfit when it rests turned further than this, and as moved when it rests further away
+# than this (metres).
+MAX_REST_ANGLE = math.radians(60)
+MAX_REST_OFFSET = 0.005
+
+# A clip that moves a bone of a limb further than this (metres) stretches the mesh.
+MAX_STRETCH = 0.5
+
+# How far the pelvis may leave its place (metres): free up to the first value, then eased
+# towards the second, which the camera of the hall can still show.
+FREE_SIDE, MAX_SIDE = 0.35, 0.6
+FREE_UP, MAX_UP = 0.3, 0.55
+MIN_HEIGHT = 0.05
 
 # A part is only joined to the body when this share of its bones is in the body already.
 # A part below it has a skeleton of its own, and would stay on the floor.
@@ -62,6 +79,191 @@ def import_model(path):
     new = [o for o in bpy.context.scene.objects if o not in before]
     armature = next((o for o in new if o.type == "ARMATURE"), None)
     return armature, [o for o in new if o.type == "MESH"]
+
+
+def rest_of(bones):
+    """The parent and the local rest transform of every bone, by lower-case name."""
+    return {
+        bone.name.lower(): (
+            bone.parent.name.lower() if bone.parent else None,
+            Vector(bone.get("orig_loc") or (0, 0, 0)),
+            Quaternion(bone.get("orig_quat") or (1, 0, 0, 0)),
+        )
+        for bone in bones
+    }
+
+
+def read_rest(paths):
+    """Imports models only to read their skeletons, and removes them again."""
+    kinds = ("objects", "meshes", "armatures", "materials", "images")
+    before = {kind: set(getattr(bpy.data, kind)) for kind in kinds}
+    rest = {}
+    for path in paths:
+        armature, _ = import_model(path)
+        if armature:
+            for name, bone in rest_of(armature.data.bones).items():
+                rest.setdefault(name, bone)
+    for kind in kinds:
+        new = set(getattr(bpy.data, kind)) - before[kind]
+        bpy.data.batch_remove(list(new))
+    return rest
+
+
+def foreign_bones(armature, reference):
+    """Finds the bones that an animation made for another outfit would put in the wrong place.
+
+    The outfits share their animation files, which are made for the first outfit. The body
+    ("Bip001") is the same in all of them, but a name of a hair or cloth bone can stand for
+    another bone. Returns the bones that must not move at all, and those that only must keep
+    their own position.
+    """
+    own = rest_of(armature.data.bones)
+    still, in_place = set(), set()
+    # Parents come before their children, so a whole chain is found.
+    for bone in armature.data.bones:
+        name = bone.name.lower()
+        if name.startswith("bip001") or name not in reference:
+            continue
+        parent, location, rotation = own[name]
+        other_parent, other_location, other_rotation = reference[name]
+        turned = rotation.rotation_difference(other_rotation).angle
+        # The angle can come out as the long way round.
+        turned = min(turned, 2 * math.pi - turned)
+        if parent != other_parent or parent in still or turned > MAX_REST_ANGLE:
+            still.add(name)
+        elif (location - other_location).length > MAX_REST_OFFSET:
+            in_place.add(name)
+    return still, in_place
+
+
+def remove_bone_motion(action, still, in_place):
+    """Removes the curves of the bones that foreign_bones returned."""
+    for layer in action.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                for curve in list(bag.fcurves):
+                    match = re.match(r'pose\.bones\["(.+)"\]\.(\w+)$', curve.data_path)
+                    if not match:
+                        continue
+                    name = match[1].lower()
+                    if name in still or (name in in_place and match[2] == "location"):
+                        bag.fcurves.remove(curve)
+
+
+def fcurves(action):
+    return [
+        curve
+        for layer in action.layers
+        for strip in layer.strips
+        for bag in strip.channelbags
+        for curve in bag.fcurves
+    ]
+
+
+def location_curves(action):
+    """The location curves of an action, as {bone name: {axis: curve}}."""
+    found = {}
+    for curve in fcurves(action):
+        match = re.match(r'pose\.bones\["(.+)"\]\.location$', curve.data_path)
+        if match:
+            found.setdefault(match[1], {})[curve.array_index] = curve
+    return found
+
+
+def remove_stretch(armature, action):
+    """Removes the movement of a limb that an animation pulls away from the body.
+
+    The bones of a limb only turn. A clip that moves one of them far away stretches the
+    mesh over metres, so that limb and the bones on it keep their own position.
+    """
+    curves = location_curves(action)
+    stretched = set()
+    # Parents come before their children, so the fingers of a stretched hand follow.
+    for bone in armature.data.bones:
+        name = bone.name.lower()
+        if not name.startswith("bip001") or name.replace("_", "") in ("bip001", "bip001pelvis"):
+            continue
+        offset = max(
+            (abs(k.co.y) for c in curves.get(bone.name, {}).values() for k in c.keyframe_points),
+            default=0,
+        )
+        if offset > MAX_STRETCH or (bone.parent and bone.parent.name in stretched):
+            stretched.add(bone.name)
+    for layer in action.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                for name in stretched:
+                    for curve in list(bag.fcurves):
+                        if curve.data_path == f'pose.bones["{name}"].location':
+                            bag.fcurves.remove(curve)
+    return len(stretched)
+
+
+def soft_limit(value, free, limit):
+    """Keeps values up to free as they are, and eases larger ones towards limit."""
+    size = abs(value)
+    if size <= free:
+        return value
+    return math.copysign(free + (limit - free) * math.tanh((size - free) / (limit - free)), value)
+
+
+def keep_on_stage(armature, action):
+    """Keeps the body near its place and above the floor.
+
+    Some attacks fly many metres through the air or sink below the floor, because the game
+    moves its camera with them. The camera of the hall stays where it is. Returns how far
+    the body was moved back at most.
+    """
+    names = {bone.name.lower().replace("_", ""): bone.name for bone in armature.data.bones}
+    body = armature.pose.bones[names["bip001"]]
+    pelvis = armature.pose.bones[names["bip001pelvis"]]
+    curves = location_curves(action).get(body.name)
+    if not curves:
+        return 0.0
+
+    armature.animation_data.action = action
+    armature.animation_data.action_slot = action.slots[0]
+    for bone in armature.pose.bones:
+        bone.matrix_basis.identity()
+
+    home = pelvis.bone.head_local
+    start, end = action.frame_range
+    keys, furthest = [], 0.0
+    # Only the bones are needed here, and posing the meshes on every frame is slow.
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.hide_viewport]
+    for mesh in meshes:
+        mesh.hide_viewport = True
+    for frame in range(math.floor(start), math.ceil(end) + 1):
+        bpy.context.scene.frame_set(frame)
+        head = pelvis.head.copy()
+        side = Vector((head.x - home.x, head.y - home.y))
+        distance = side.length
+        if distance > FREE_SIDE:
+            side *= soft_limit(distance, FREE_SIDE, MAX_SIDE) / distance
+        height = head.z - home.z
+        if height > 0:
+            height = soft_limit(height, FREE_UP, MAX_UP)
+        height = max(home.z + height, MIN_HEIGHT)
+        delta = Vector((home.x + side.x, home.y + side.y, height)) - head
+        furthest = max(furthest, delta.length)
+        # From the space of the skeleton into the space of the location of the bone.
+        parent = body.parent
+        basis = parent.matrix @ parent.bone.matrix_local.inverted() @ body.bone.matrix_local
+        keys.append((frame, body.location + basis.to_3x3().inverted() @ delta))
+
+    for mesh in meshes:
+        mesh.hide_viewport = False
+    armature.animation_data.action = None
+    if furthest < 0.001:
+        return 0.0
+    for axis, curve in curves.items():
+        curve.keyframe_points.clear()
+        curve.keyframe_points.add(len(keys))
+        for point, (frame, location) in zip(curve.keyframe_points, keys):
+            point.co = frame, location[axis]
+            point.interpolation = "LINEAR"
+        curve.update()
+    return furthest
 
 
 def add_missing_bones(body, part):

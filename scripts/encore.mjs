@@ -81,6 +81,9 @@ async function mainTexture(path, folder) {
     const main = info.Textures?.MainTex?.ObjectPath
     return main ? await download(assetFile(main, '.png'), folder) : null
   } catch (error) {
+    // Only a file that is not on the server is skipped. After any other failure the model
+    // would be built without that part, so the import fails instead.
+    if (!/^HTTP 40[34]:/.test(error.message)) throw error
     console.warn(`  ${path.split('/').pop()}: ${error.message}`)
     return null
   }

@@ -75,6 +75,12 @@ It needs Node 22.15 or newer, Blender (on `PATH`, or set `BLENDER` to the execut
 [UEFormat](https://github.com/h4lfheart/UEFormat) Blender addon source in `tools/ueformat/src/`.
 The character models come without weapons and props.
 
+The converter corrects what does not work outside the game. An alternate outfit shares the
+animation files of the first outfit, so the hair and cloth bones that differ between the two
+do not take their movement from them. A limb that a clip pulls metres away keeps its own
+position, and the body stays near the podium and above the floor in clips that fly across the
+map.
+
 ## Add weapons
 
 ```bash

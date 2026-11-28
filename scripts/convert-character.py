@@ -17,9 +17,15 @@ from blender_common import (  # noqa: E402
     apply_materials,
     attach,
     export_glb,
+    fcurves,
+    foreign_bones,
+    keep_on_stage,
     log,
     read_manifest,
+    read_rest,
+    remove_bone_motion,
     remove_root_motion,
+    remove_stretch,
     use_smooth_animation,
 )
 
@@ -38,16 +44,6 @@ def exact_match(items, key, goal, default=None):
 anim.best = exact_match
 
 
-def fcurves(action):
-    return [
-        curve
-        for layer in action.layers
-        for strip in layer.strips
-        for bag in strip.channelbags
-        for curve in bag.fcurves
-    ]
-
-
 def main():
     manifest = read_manifest()
 
@@ -55,6 +51,9 @@ def main():
     io_scene_ueformat.register()
     scene = bpy.context.scene
     scene.render.fps = 30
+
+    # Set for an alternate outfit: the models of the first outfit.
+    reference = read_rest(manifest.get("reference", []))
 
     UEFormatImport(UEModelOptions()).import_file(manifest["model"])
     armature = next(o for o in scene.objects if o.type == "ARMATURE")
@@ -80,6 +79,10 @@ def main():
         apply_materials(part, manifest["materials"], manifest["textures"])
         log("part materials", len(part.data.materials))
 
+    still, in_place = foreign_bones(armature, reference)
+    if reference:
+        log("bones that differ from the first outfit:", len(still), "still,", len(in_place), "in place")
+
     names = []
     for item in manifest["animations"]:
         bpy.context.view_layer.objects.active = armature
@@ -88,6 +91,13 @@ def main():
         action.name = item["name"]
         action.use_fake_user = True
         remove_root_motion(action)
+        remove_bone_motion(action, still, in_place)
+        stretched = remove_stretch(armature, action)
+        if stretched:
+            log(item["name"], "stretches", stretched, "bones, they keep their position")
+        moved = keep_on_stage(armature, action)
+        if moved > 0.1:
+            log(item["name"], f"kept on stage, moved back by up to {moved:.2f} m")
         names.append((item["name"], action))
 
     keys = mesh.data.shape_keys

@@ -40,7 +40,8 @@ const clip = (name, label, ...paths) => ({ name, label, paths })
 const common = (name, label, folder = '') => clip(name, label, `CommonAnim/${folder}${name}`)
 
 const CLIPS = [
-  common('Stand2', 'Idle'),
+  // Some characters have no Stand2; their idle is in the body folder.
+  clip('Stand2', 'Idle', 'CommonAnim/Stand2', 'Body/Stand01', 'Body/Stand1'),
   clip('Walk', 'Walk', 'Body/Walk_F', 'Body/fuyong/Walk_F'),
   clip('Run', 'Run', 'Body/Run_F', 'Body/fuyong/Run_F'),
   clip('Sprint', 'Sprint', 'Body/Sprint_F'),
@@ -90,11 +91,16 @@ async function addProfile(data, slug) {
 
 /**
  * Converts one outfit to public/models/<file>.glb. Returns what characters.json says about it.
+ * For an alternate outfit, first is the outfit that the animations are made for.
  */
-async function addModel(skin, folder, file) {
+async function addModel(skin, folder, file, first) {
   const model = await download(skin.Model, folder)
   const parts = []
   for (const url of skin.Parts ?? []) parts.push(await download(url, folder))
+  const reference = []
+  for (const url of first ? [first.Model, ...(first.Parts ?? [])] : []) {
+    reference.push(await download(url, folder))
+  }
 
   const animations = []
   for (const { name: clipName, paths } of CLIPS) {
@@ -112,7 +118,7 @@ async function addModel(skin, folder, file) {
 
   const output = join(root, 'public', 'models', `${file}.glb`)
   const textures = join(root, 'work', 'textures', file)
-  const manifest = { model, parts, animations, materials, textures, output }
+  const manifest = { model, parts, reference, animations, materials, textures, output }
   convert('convert-character.py', manifest, folder)
 
   return {
@@ -128,11 +134,11 @@ async function addModel(skin, folder, file) {
 }
 
 /** The alternate outfits as characters.json lists them. */
-async function addOutfits(skins, folder, slug) {
+async function addOutfits(skins, folder, slug, first) {
   const outfits = []
   for (const skin of skins) {
     console.log(`  outfit "${skin.Name}"`)
-    const outfit = await addModel(skin, folder, `${slug}-${slugOf(skin.Name)}`)
+    const outfit = await addModel(skin, folder, `${slug}-${slugOf(skin.Name)}`, first)
     outfits.push({ name: skin.Name, ...outfit })
   }
   return outfits
@@ -200,7 +206,7 @@ async function add(id) {
     const next = { ...entry, ...(await addModel(skin, folder, slug)) }
     if (others.length > 0) {
       next.skinName = skin.Name
-      next.skins = await addOutfits(others, folder, slug)
+      next.skins = await addOutfits(others, folder, slug, skin)
     }
     return saveEntry('characters.json', next)
   }
@@ -217,7 +223,7 @@ async function add(id) {
     if (others.length === 0) return
     const entry = readList('characters.json').find((item) => item.id === slug)
     if (!entry) throw new Error(`${title}: not in characters.json yet`)
-    const skins = await addOutfits(others, folder, slug)
+    const skins = await addOutfits(others, folder, slug, skin)
     return saveEntry('characters.json', { ...entry, skinName: skin.Name, skins })
   }
 
@@ -238,7 +244,7 @@ async function add(id) {
   }
   if (others.length > 0) {
     entry.skinName = skin.Name
-    entry.skins = await addOutfits(others, folder, slug)
+    entry.skins = await addOutfits(others, folder, slug, skin)
   }
   // The API wraps some fields as { Content }, others are plain strings.
   for (const key of ['element', 'weapon']) entry[key] = entry[key]?.Content ?? entry[key]
