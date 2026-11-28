@@ -15,16 +15,25 @@ npm run dev
 
 ## Assets (not in Git)
 
-`public/models/`, `public/data/` and `public/art/` are ignored on purpose. Put your own files
-there. `public/art/<id>.webp` is the optional splash art behind a model, with a transparent
+`public/models/`, `public/data/`, `public/art/` and `public/audio/` are ignored on purpose. Put
+your own files there. `public/art/<id>.webp` is the optional splash art behind a model, with a transparent
 background. `public/art/faces/<id>.webp` is the optional square face picture in the character
 list; without it the list shows the first letter of the name.
 
 `public/data/profiles/<id>.json` is the optional profile below the model (introduction,
 stories, voice lines, skills, resonance chain and keepsakes), and `public/art/skills/`,
 `public/art/chain/` and `public/art/keepsakes/` hold the pictures it points to. The script
-below writes them; the format is the `Profile` type in `src/lib/profiles.ts`. The
-voice audio is not downloaded: the player streams it from encore.moe.
+below writes them; the format is the `Profile` type in `src/lib/profiles.ts`.
+
+The voice lines are kept in `public/audio/<language>/`, about 3.6 GB for all four languages:
+
+```bash
+node scripts/add-voices.mjs
+```
+
+Name languages (`node scripts/add-voices.mjs ja en`) to download only those. Files that are
+there already are skipped, so run it again after adding characters or after a lost connection.
+The player takes this copy first and falls back to the link on encore.moe when there is none.
 
 `public/data/characters.json`:
 
@@ -698,8 +707,8 @@ Manual: run `npm run build`, then upload the **contents** of `dist/` (including 
 to the web folder, usually `public_html/`.
 
 Automatic: add the repository secrets `FTP_SERVER`, `FTP_USERNAME` and `FTP_PASSWORD`.
-Pushing to `main` then builds and uploads the site over FTPS. `models/`, `data/` and `art/`
-are not in Git, so upload them from your computer with the script below.
+Pushing to `main` then builds and uploads the site over FTPS. `models/`, `data/`, `art/` and
+`audio/` are not in Git, so upload them from your computer with the script below.
 
 ### Upload the assets
 

@@ -51,5 +51,9 @@ export const languages = { ja: 'Japanese', en: 'English', zh: 'Chinese', ko: 'Ko
 
 export type Language = keyof typeof languages
 
+/** Where scripts/add-voices.mjs keeps its copy of a voice line, as a path inside public/. */
+export const localVoice = (url: string, language: Language) =>
+  `audio/${language}/${url.slice(url.lastIndexOf('/') + 1)}`
+
 export const isProfile = (data: Profile) =>
   Array.isArray(data?.stories) && Array.isArray(data.voices) && Array.isArray(data.skills)

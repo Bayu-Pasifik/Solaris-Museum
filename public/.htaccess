@@ -11,7 +11,7 @@ Options -Indexes
   RewriteBase /
 
   # A missing file in these folders must return 404, not index.html.
-  RewriteRule ^(assets|models|data|art)/ - [L]
+  RewriteRule ^(assets|models|data|art|audio)/ - [L]
 
   # Everything else that is not a real file or folder goes to the React app, through
   # share.php, which adds the title and the link preview of the page.
@@ -30,7 +30,7 @@ Options -Indexes
   <FilesMatch "\.(html|json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "\.glb$">
+  <FilesMatch "\.(glb|mp3)$">
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
 </IfModule>

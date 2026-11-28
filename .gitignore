@@ -15,6 +15,7 @@ tools/
 public/models/
 public/data/
 public/art/
+public/audio/
 *.zip
 *.uemodel
 *.ueanim

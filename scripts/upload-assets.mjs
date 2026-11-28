@@ -1,4 +1,5 @@
-// Uploads public/models, public/art and public/data, which are not in Git, over FTPS.
+// Uploads public/models, public/art, public/audio and public/data, which are not in Git, over
+// FTPS.
 //
 //   node scripts/upload-assets.mjs            upload what is new or changed, then verify
 //   node scripts/upload-assets.mjs --dry-run  only say what would be uploaded
@@ -14,7 +15,7 @@ import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const FOLDERS = ['models', 'art', 'data']
+const FOLDERS = ['models', 'art', 'audio', 'data']
 const TRIES = 3
 
 /** The hashes of the files as they were last uploaded, to see changes that keep the size. */
@@ -34,6 +35,8 @@ function localFiles(folder) {
   if (!existsSync(here)) return []
   return readdirSync(here, { withFileTypes: true }).flatMap((entry) => {
     if (entry.name.startsWith('.') || entry.name === 'Thumbs.db') return []
+    // A download that was cut off.
+    if (entry.name.endsWith('.part')) return []
     const path = posix.join(folder, entry.name)
     return entry.isDirectory() ? localFiles(path) : [path]
   })
@@ -87,7 +90,7 @@ async function remoteFiles(client, base) {
 const order = (path) => (/^data\/[^/]+$/.test(path) ? 2 : path.startsWith('data/') ? 1 : 0)
 
 const files = FOLDERS.flatMap(localFiles)
-if (files.length === 0) stop('There are no files in public/models, public/art or public/data.')
+if (files.length === 0) stop('There are no files in public/models, public/art, public/audio or public/data.')
 
 const broken = brokenLinks(files)
 if (broken.size > 0) {

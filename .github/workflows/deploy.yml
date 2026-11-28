@@ -45,7 +45,8 @@ jobs:
           local-dir: ./dist/
           # Use ./ instead if the FTP account already starts inside the web folder.
           server-dir: public_html/
-          # models/, data/ and art/ are not in Git. Upload them by hand and keep them here.
+          # models/, data/, art/ and audio/ are not in Git. Upload them by hand and keep them
+          # here.
           exclude: |
             **/.git*
             **/.git*/**
@@ -53,3 +54,4 @@ jobs:
             models/**
             data/**
             art/**
+            audio/**

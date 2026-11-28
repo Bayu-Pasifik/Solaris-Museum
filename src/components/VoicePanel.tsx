@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { duck } from '../lib/ambience'
-import { languages, type Language, type Profile, type Voice } from '../lib/profiles'
+import { assetUrl } from '../lib/characters'
+import { languages, localVoice, type Language, type Profile, type Voice } from '../lib/profiles'
 
 type Playing = { id: number; state: 'loading' | 'playing' | 'failed' }
 
@@ -42,7 +43,10 @@ export default function VoicePanel({ profile }: { profile: Profile }) {
     const url = voice.audio[language]
     if (same || !url) return
 
-    const next = new Audio(url)
+    // The copy of the museum first, then the link to where the file came from.
+    const sources = [assetUrl(localVoice(url, language)), url]
+    let tried = 0
+    const next = new Audio(sources[tried])
     audio.current = next
     duck(true)
     // A line that was stopped in the meantime must not change the state.
@@ -51,11 +55,26 @@ export default function VoicePanel({ profile }: { profile: Profile }) {
       if (state === 'failed') duck(false)
       setPlaying({ id: voice.id, state })
     }
+    /** Goes on with the next source. Only the first notice of a failed source counts. */
+    const failed = (source: number) => {
+      if (audio.current !== next || source !== tried) return
+      if (++tried === sources.length) return report('failed')
+      // The same element, because a phone lets only one that a tap has started play.
+      next.src = sources[tried]
+      play()
+    }
+    const play = () => {
+      const source = tried
+      next.play().catch(() => failed(source))
+    }
     next.onplaying = () => report('playing')
-    next.onerror = () => report('failed')
+    next.onerror = () => {
+      // A new source clears the error, so a late notice about the old one is not counted.
+      if (next.error) failed(tried)
+    }
     next.onended = halt
     report('loading')
-    next.play().catch(() => report('failed'))
+    play()
   }
 
   if (profile.voices.length === 0) {
