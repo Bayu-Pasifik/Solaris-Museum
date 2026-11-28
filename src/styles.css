@@ -608,6 +608,21 @@ h1 {
   -webkit-line-clamp: 1;
 }
 
+/* A face that chooses something in the scene instead of opening a page. */
+.strip button.face {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.strip button.face[aria-current='location'] .portrait {
+  border-color: var(--text);
+  box-shadow: 3px 4px 0 var(--el-accent);
+}
+
 /* The dossier drawer. */
 
 .drawer {

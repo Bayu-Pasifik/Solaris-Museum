@@ -103,4 +103,11 @@ export const rooms: Room[] = [
     path: '/dialogues',
     guard: { id: 'chixia', line: 'The market is buzzing today! Come and hear what everyone is saying.' },
   },
+  {
+    name: 'Cube Island',
+    description: 'Cubes that hop about',
+    color: '#8ad8ff',
+    path: '/cubes',
+    guard: { id: 'verina', line: 'Little cubes are hopping all over the island. Walk up and say hello!' },
+  },
 ]

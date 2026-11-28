@@ -640,6 +640,32 @@ blender --background --factory-startup --python scripts/build-chatter.py
 The groups and the floor are laid out in `src/lib/dialogues.ts`; the scene is drawn by
 `src/three/ChatterScene.tsx`, `src/three/ChatterMap.tsx` and `src/three/balloon.ts`.
 
+## Cube Island
+
+```bash
+node scripts/add-cubes.mjs
+```
+
+The script downloads the cubes of the Cubie Derby from the 3D viewer of encore.moe, converts
+them to `public/models/cubes/` and writes `public/data/cubes.json` and `public/art/cubes/`.
+Name some cubes (`node scripts/add-cubes.mjs jinhsi suisui`) to import only those. It needs
+the same tools as `add-character.mjs`. The list of the API names some animation files that are
+not on its server; a cube without a hop clip is lifted by the page instead.
+
+"Cube Island" at `/cubes` is a big island in the sea where all cubes hop about. A cube stops
+and greets a walker who comes near; seen from above, a click on a cube flies the camera to it.
+`scripts/build-cubes.py` models the island:
+
+```bash
+blender --background --factory-startup --python scripts/build-cubes.py
+```
+
+It writes `src/assets/cubes/island.glb` and `island.json`. Every mesh of the island gets a
+small bevel and a Subdivision Surface of level 2, applied before the export, and is shaded
+smooth. The cube models of the game are only shaded smooth: subdividing thirty of them would
+cost millions of triangles and tear them open along their texture seams. The height of the
+ground is computed twice, in the script and in `src/lib/cubes.ts`, so keep the two alike.
+
 ## The search box
 
 One search box covers the Resonators, weapons, monsters, echoes, stories and documents. The
