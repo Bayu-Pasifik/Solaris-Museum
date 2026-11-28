@@ -604,6 +604,36 @@ blender --background --factory-startup --python scripts/build-satchel.py
 The stands and the floor are laid out in `src/lib/items.ts`; the scene is drawn by
 `src/three/SatchelScene.tsx` and `src/three/SatchelMap.tsx`.
 
+## The Chatter Market: walking in the Dialogues room
+
+```bash
+node scripts/add-dialogues.mjs
+```
+
+This writes `public/data/dialogues.json` (the `Dialogue` type is in `src/lib/dialogues.ts`) and
+one file for every group in `public/data/dialogues/`: the NPC dialogues of the game, the talk
+that is overheard in its streets. The source names its groups only in Chinese, so a group is
+titled by who speaks in it, and its region is read from the words and the version number in that
+name. Groups without lines, test groups and groups that repeat another one are left out. Without
+`--force` it only downloads what is new. It needs neither ffmpeg nor Blender.
+
+The page is `/dialogues`. "Ring" shows one region as a ring of panels. In "First person" and
+"Third person" the visitor walks up a market street, one for every region. The townsfolk of each
+group stand before a stall; when the visitor comes to them, a speech balloon plays their talks
+line by line and the one who speaks hops. Pigeons take wing, bunting sways, cats wag their
+tails, and the bell of the tower at the end of the street rings.
+
+The model is original low-poly work that is in Git, in `src/assets/dialogues/chatter.glb`, with
+its layout in `chatter.json` beside it. To change it, edit `scripts/build-chatter.py`, which
+uses `scripts/lowpoly.py`, and run:
+
+```bash
+blender --background --factory-startup --python scripts/build-chatter.py
+```
+
+The groups and the floor are laid out in `src/lib/dialogues.ts`; the scene is drawn by
+`src/three/ChatterScene.tsx`, `src/three/ChatterMap.tsx` and `src/three/balloon.ts`.
+
 ## The search box
 
 One search box covers the Resonators, weapons, monsters, echoes, stories and documents. The

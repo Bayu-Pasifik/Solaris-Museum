@@ -108,6 +108,15 @@ export const presets: Record<string, Preset> = {
     sound: 'tick',
     every: [2, 5],
   },
+  dialogues: {
+    root: 53,
+    chords: major,
+    pace: 8,
+    bell: 4,
+    air: { type: 'bandpass', frequency: 520, q: 0.7, level: 0.08 },
+    sound: 'bird',
+    every: [3, 8],
+  },
   documents: {
     root: 43,
     chords: minor,

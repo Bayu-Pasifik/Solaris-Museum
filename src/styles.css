@@ -1354,6 +1354,29 @@ h1 {
   border-width: 4px;
 }
 
+/* Dialogues: the lines of a talk, each in a bubble of its own. */
+.reader .panel .talk ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reader .panel .talk li b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--el-deep);
+}
+
+.reader .panel .talk li p {
+  width: fit-content;
+  margin: 0;
+  padding: 7px 13px;
+  background: var(--chip);
+  border-radius: 4px 14px 14px;
+}
+
 /* Loading Screens: one heading for every tip. */
 .reader .panel article h3 {
   margin: 14px 0 4px;

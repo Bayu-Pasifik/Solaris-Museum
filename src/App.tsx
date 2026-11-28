@@ -16,6 +16,7 @@ const Messages = lazy(() => import('./pages/Messages'))
 const Documents = lazy(() => import('./pages/Documents'))
 const LoadingScreens = lazy(() => import('./pages/LoadingScreens'))
 const Items = lazy(() => import('./pages/Items'))
+const Dialogues = lazy(() => import('./pages/Dialogues'))
 
 export default function App() {
   const room = useLocation().pathname.split('/')[1] ?? ''
@@ -40,6 +41,8 @@ export default function App() {
           <Route path="/loading/:id" element={<LoadingScreens />} />
           <Route path="/items" element={<Items />} />
           <Route path="/items/:id" element={<Items />} />
+          <Route path="/dialogues" element={<Dialogues />} />
+          <Route path="/dialogues/:id" element={<Dialogues />} />
           <Route path="/armory" element={<Armory />} />
           <Route path="/armory/:id" element={<Armory />} />
           <Route path="/gallery" element={<Gallery />} />

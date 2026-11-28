@@ -96,4 +96,11 @@ export const rooms: Room[] = [
     path: '/items',
     guard: { id: 'youhu', line: 'A satchel has spilled in there. So many curios, mind your step!' },
   },
+  {
+    name: 'Dialogues',
+    description: 'Overheard in the streets',
+    color: '#ff9d5c',
+    path: '/dialogues',
+    guard: { id: 'chixia', line: 'The market is buzzing today! Come and hear what everyone is saying.' },
+  },
 ]

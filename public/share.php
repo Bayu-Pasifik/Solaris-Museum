@@ -21,6 +21,7 @@ const ROOMS = [
     'echo' => ['Echo Room', 'Echoes and Sonata sets', '#46c8ff'],
     'loading' => ['Loading Screens', 'Pictures between places', '#ff7a68'],
     'items' => ['Items', 'What a traveller carries', '#f2b843'],
+    'dialogues' => ['Dialogues', 'Overheard in the streets', '#ff9d5c'],
 ];
 
 /** A JSON file of data/, or an empty list when it is missing or broken. */
@@ -118,6 +119,14 @@ function entry($room, $id, $sub)
                 'name' => $item['name'],
                 'text' => "{$item['type']} · {$item['rarity']}★. " . ($item['effect'] ?? ''),
                 'picture' => $item['picture'] ?? null,
+            ] : null;
+
+        case 'dialogues':
+            $item = find(data('dialogues'), $id);
+            return $item ? [
+                'name' => $item['name'],
+                'text' => "{$item['wing']}. {$item['quote']}",
+                'picture' => null,
             ] : null;
 
         case 'bestiary':
