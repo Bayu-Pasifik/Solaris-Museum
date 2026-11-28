@@ -2442,7 +2442,8 @@ h1 {
 
 /* Messages: the faces in the strip and the phone in the drawer. */
 
-.signal-hall .avatar {
+.signal-hall .avatar,
+.wing-hall .phone .avatar {
   display: grid;
   flex: none;
   place-items: center;
@@ -2456,7 +2457,8 @@ h1 {
   font-weight: 800;
 }
 
-.signal-hall .avatar img {
+.signal-hall .avatar img,
+.wing-hall .phone .avatar img {
   width: 100%;
   height: 100%;
   border-radius: 0;
@@ -2485,7 +2487,8 @@ h1 {
   min-width: 0;
 }
 
-.signal-hall .phone h2 {
+.signal-hall .phone h2,
+.wing-hall .phone h2 {
   padding: 0;
   font: italic 800 18px / 1.25 var(--display);
 }

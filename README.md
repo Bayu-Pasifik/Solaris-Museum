@@ -366,8 +366,8 @@ npm run upload
 
 ## Walking in the Armory, the Resonator Hall and the Library
 
-The Gallery, the Glossary and the Document Archive can be walked through as well, and are
-described further below. The walk of the Map room is described with its floating map above.
+The Gallery, the Glossary, the Document Archive and the Messages room can be walked through as
+well, and are described further below. The walk of the Map room is described with its floating map above.
 
 These rooms have the same three ways to look around. The one without walking is "List" in the
 Armory, with one weapon on the stage, "Stage" in the Resonator Hall and "Ring" in the Library.
@@ -517,6 +517,32 @@ stands and the floor are laid out in `src/lib/trench.ts`; the scene is drawn by
 `src/three/TrenchScene.tsx`, and the sea around the stands by `src/three/TrenchMap.tsx`. The
 winding of the path is in both the script (`center`, `base`) and the page, so change them
 together.
+
+## The Night Exchange: walking in the Messages room
+
+The view of the Messages room without walking is "Ring". Walking, the visitor crosses the roofs of
+a telephone city at night, from one roof to the next over bridges, while a second city hangs
+upside down in the sky: the other end of every line. Every private chat is a telephone booth with
+the face of the contact on its screen, eight to a roof, in the order of the names, which the signs
+over the gates tell. Every group chat is a round table with a chair for each member. At the booth
+of the visitor the telephone rings and comes off the hook, a bubble types and then shows the first
+words of the chat, and a line of light climbs from the lamp to the city above. Pigeons fly off
+their wires, letters folded into planes pass by, an air ship types along, and two tins as big as
+towers talk over a string. The private lines end at a giant operator before a switchboard, the
+group lines at a great bell. The key E opens the chat. Only what is close by is drawn.
+
+The model is original low-poly work that is in Git, in `src/assets/messages/exchange.glb`, with
+its layout in `exchange.json` beside it. To change it, edit `scripts/build-exchange.py`, which
+writes both files:
+
+```bash
+blender --background --factory-startup --python scripts/build-exchange.py
+```
+
+It also runs inside an open Blender, where it only makes its own `Solaris_Exchange` scene. The
+roofs, the stands and the floor are laid out in `src/lib/exchange.ts`; the scene is drawn by
+`src/three/ExchangeScene.tsx`, and the two cities around the chats by
+`src/three/ExchangeMap.tsx`.
 
 ## The search box
 

@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { useCharacters } from '../lib/characters'
 import { useContacts, type Contact } from '../lib/chats'
 import type { ElementTheme } from '../lib/elements'
 import { useTitle } from '../lib/title'
+import { useWalkChoice } from '../lib/walkChoice'
 import Avatar from '../components/Avatar'
 import ChatWindow from '../components/ChatWindow'
+import MessagesWalk from '../components/MessagesWalk'
+import ModeSwitch from '../components/ModeSwitch'
 import RingHall from '../components/RingHall'
 import RingStrip from '../components/RingStrip'
 import MessagesScene from '../three/MessagesScene'
@@ -45,6 +49,9 @@ export default function Messages() {
   const state = useContacts()
   const [query, setQuery] = useState('')
   const [chosen, setKind] = useState(KINDS[0])
+  const characters = useCharacters()
+  const walk = useWalkChoice(characters.status === 'ready' ? characters.data : [])
+  const walking = walk.mode !== 'tour' && state.status !== 'error'
 
   const contacts = state.status === 'ready' ? state.data : NONE
   const current = id ? contacts.find((contact) => contact.id === id) : contacts[0]
@@ -59,12 +66,18 @@ export default function Messages() {
     ? contacts.filter((contact) => contact.name.toLowerCase().includes(text))
     : shelf
 
+  if (walking) {
+    if (state.status === 'loading') return <p className="notice">Loading data…</p>
+    return <MessagesWalk contacts={contacts} currentId={id} walk={walk} />
+  }
+
   return (
     <RingHall
       name="signal-hall"
       theme={kind.theme}
       base="/messages"
       back={{ to: '/', label: 'Lobby' }}
+      links={<ModeSwitch walk={walk} onChoose={walk.choose} still="Ring" />}
       title="Messages"
       subtitle="Phone chats from Solaris"
       switches={{

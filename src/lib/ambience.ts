@@ -230,6 +230,49 @@ export function playRustle(seconds: number) {
   }
 }
 
+/** A telephone that rings twice: a bell that is struck very fast. */
+export function playRing() {
+  if (!audio || !wanted() || audio.context.state !== 'running') return
+  const { context, power } = audio
+  const now = context.currentTime
+  for (const after of [0, 0.55]) {
+    const envelope = context.createGain()
+    envelope.gain.setValueAtTime(0, now + after)
+    // The hammer: one stroke after the other.
+    for (let stroke = 0; stroke < 9; stroke++) {
+      const at = now + after + stroke * 0.042
+      envelope.gain.linearRampToValueAtTime(0.045, at + 0.006)
+      envelope.gain.linearRampToValueAtTime(0.008, at + 0.04)
+    }
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + after + 0.5)
+    envelope.connect(power)
+    for (const pitch of [1180, 1480]) {
+      const source = context.createOscillator()
+      source.frequency.value = pitch
+      source.connect(envelope)
+      source.start(now + after)
+      source.stop(now + after + 0.52)
+    }
+  }
+}
+
+/** A message that arrives: one short tone that jumps up. */
+export function playPop() {
+  if (!audio || !wanted() || audio.context.state !== 'running') return
+  const { context, power } = audio
+  const now = context.currentTime
+  const source = context.createOscillator()
+  const envelope = context.createGain()
+  source.frequency.setValueAtTime(520, now)
+  source.frequency.exponentialRampToValueAtTime(1320, now + 0.08)
+  envelope.gain.setValueAtTime(0, now)
+  envelope.gain.linearRampToValueAtTime(0.1, now + 0.012)
+  envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.18)
+  source.connect(envelope).connect(power)
+  source.start(now)
+  source.stop(now + 0.2)
+}
+
 /** Turns the room sound down while a voice line plays. */
 export function duck(value: boolean) {
   ducked = value
