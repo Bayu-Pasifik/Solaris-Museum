@@ -220,6 +220,12 @@ def keep_on_stage(armature, action):
     curves = location_curves(action).get(body.name)
     if not curves:
         return 0.0
+    # The bones of the body itself. Hair, cloth and weapons may hang through the floor.
+    limbs = [
+        armature.pose.bones[name]
+        for key, name in names.items()
+        if key.startswith("bip001") and key != "bip001" and "prop" not in key
+    ]
 
     armature.animation_data.action = action
     armature.animation_data.action_slot = action.slots[0]
@@ -245,6 +251,9 @@ def keep_on_stage(armature, action):
             height = soft_limit(height, FREE_UP, MAX_UP)
         height = max(home.z + height, MIN_HEIGHT)
         delta = Vector((home.x + side.x, home.y + side.y, height)) - head
+        # A body that stands deep or hangs head down needs more than its pelvis above the
+        # floor, so it is lifted until its lowest bone is on it.
+        delta.z += max(-(min(limb.head.z for limb in limbs) + delta.z), 0)
         furthest = max(furthest, delta.length)
         # From the space of the skeleton into the space of the location of the bone.
         parent = body.parent
