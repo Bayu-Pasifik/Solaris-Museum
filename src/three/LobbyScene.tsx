@@ -1,6 +1,6 @@
-import { useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
+import { CanvasTexture, MathUtils, PerspectiveCamera, SRGBColorSpace, Vector3 } from 'three'
 import type { Character } from '../lib/characters'
 import { BAY, door, guardSpot, type Walk } from '../lib/corridor'
 import type { Insets } from '../lib/insets'
@@ -14,6 +14,14 @@ import Roamer from './Roamer'
 export const LOBBY_FOV = 45
 /** Color of the air. The fog fades everything far away into it. */
 const SKY = '#e4e0ff'
+/** Colors of the sky behind the corridor, from the top of the screen to its bottom. */
+const HEIGHTS: [number, string][] = [
+  [0, '#8fa6ff'],
+  [0.26, '#c3c2ff'],
+  [0.44, SKY],
+  [0.62, '#f6e1fb'],
+  [1, '#b9b4f7'],
+]
 /** How many doors away a guard is still shown. */
 const REACH = 2
 
@@ -108,6 +116,25 @@ function CameraRig({ walk, place, entering, insets, idle }: RigProps) {
   return null
 }
 
+/** A soft change of color from top to bottom; the fog has a color from its middle. */
+function Sky() {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 2
+    canvas.height = 512
+    const paint = canvas.getContext('2d')!
+    const fade = paint.createLinearGradient(0, 0, 0, canvas.height)
+    for (const [at, color] of HEIGHTS) fade.addColorStop(at, color)
+    paint.fillStyle = fade
+    paint.fillRect(0, 0, canvas.width, canvas.height)
+    const made = new CanvasTexture(canvas)
+    made.colorSpace = SRGBColorSpace
+    return made
+  }, [])
+  useEffect(() => () => texture.dispose(), [texture])
+  return <primitive object={texture} attach="background" />
+}
+
 type Props = {
   rooms: Room[]
   walk: RefObject<Walk>
@@ -185,11 +212,27 @@ export default function LobbyScene({
 
   return (
     <>
-      <color attach="background" args={[SKY]} />
-      <fog attach="fog" args={[SKY, 14, 34]} />
-      <ambientLight intensity={1.4} />
-      <directionalLight position={[-3, 7, 5]} intensity={1.8} />
+      <Sky />
+      <fog attach="fog" args={[SKY, 16, 40]} />
+      <ambientLight color="#e6e2ff" intensity={1.45} />
+      <directionalLight color="#fff1e0" position={[-3, 7, 5]} intensity={1.75} />
       <Corridor bays={rooms.length} carpet={rooms[main]?.color ?? '#8f8df7'} />
+
+      {/* The shadow of each step on the floor. */}
+      {rooms.map((room, index) => {
+        const [x, , z] = door(index).position
+        return (
+          <mesh
+            key={room.name}
+            position={[x, 0.021, z]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            raycast={() => null}
+          >
+            <ringGeometry args={[1.12, 1.36, 64]} />
+            <meshBasicMaterial color="#1d1a4a" transparent opacity={0.2} depthWrite={false} />
+          </mesh>
+        )
+      })}
 
       {rooms.map((room, index) => {
         const { position, turn } = door(index)
