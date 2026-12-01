@@ -1,25 +1,26 @@
-import { Matrix4, Quaternion, Vector3 } from 'three'
 import layout from '../assets/map/orrery.json'
 import { regionColors, type Area, type Region } from './map'
 import type { Spot } from './roam'
 
 /*
- * The Armillary Atlas: every region is a small planet, and every area a landmark on it. The
- * models are made by scripts/build-orrery.py, which also writes the layout read here.
+ * The walked Map room: every region is a flat land with one straight road down its middle. The
+ * areas stand beside it in the order of their numbers, left and right in turn, so the way is
+ * always forward. The models are made by scripts/build-orrery.py, which also writes the layout
+ * read here.
  *
- * The walker stays on top of the planet, at the zero point, and the planet turns underneath. A
- * "direction" is a unit vector from the middle of a planet, in the planet's own axes.
+ * The visitor arrives at the zero point and looks along -z. "x" is positive to the right.
  */
 
 export const LAYOUT = layout
 
-/** An area as the walk lists it. */
-export type Land = { id: string; name: string; region: Region; area: Area }
+/** An area as the walk lists it, with its number along the road of its region. */
+export type Land = { id: string; no: number; name: string; region: Region; area: Area }
 
 export const landsOf = (regions: Region[]): Land[] =>
   regions.flatMap((region) =>
-    region.areas.map((area) => ({
+    region.areas.map((area, index) => ({
       id: `${region.id}/${area.id}`,
+      no: index + 1,
       name: area.name,
       region,
       area,
@@ -42,177 +43,93 @@ type Air = {
   day: [string, string]
   night: [string, string]
   sun: string
+  /** The ground in two shades, and the road. */
+  ground: [string, string]
+  road: string
   /** The notes that sound when an area is surveyed. */
   notes: number[]
 }
 
 const AIRS: Record<number, Air> = {
-  1: { day: ['#2f8fd6', '#ffe3a8'], night: ['#0c1440', '#6a3f7a'], sun: '#fff0cc', notes: [72, 74, 79, 81] },
-  900: { day: ['#0c1a44', '#2f7f9e'], night: ['#03061a', '#14305c'], sun: '#cfeaff', notes: [69, 76, 79, 83] },
-  3: { day: ['#3f78d8', '#ffd0c0'], night: ['#171048', '#8a4a76'], sun: '#ffe8d8', notes: [76, 79, 83, 88] },
-  4: { day: ['#4f86c8', '#dff0ff'], night: ['#050c2e', '#2a5c78'], sun: '#eaf4ff', notes: [74, 81, 86, 83] },
+  1: { day: ['#2f8fd6', '#ffe3a8'], night: ['#0c1440', '#6a3f7a'], sun: '#fff0cc', ground: ['#c99b3a', '#8fb356'], road: '#f6e6b4', notes: [72, 74, 79, 81] },
+  900: { day: ['#0c1a44', '#2f7f9e'], night: ['#03061a', '#14305c'], sun: '#cfeaff', ground: ['#101c3e', '#22386a'], road: '#4a6494', notes: [69, 76, 79, 83] },
+  3: { day: ['#3f78d8', '#ffd0c0'], night: ['#171048', '#8a4a76'], sun: '#ffe8d8', ground: ['#c9845a', '#86a85a'], road: '#f8ead0', notes: [76, 79, 83, 88] },
+  4: { day: ['#4f86c8', '#dff0ff'], night: ['#050c2e', '#2a5c78'], sun: '#eaf4ff', ground: ['#c3dbf6', '#eef6ff'], road: '#7fa6d6', notes: [74, 81, 86, 83] },
 }
 export const airOf = (id: number) => AIRS[id] ?? AIRS[900]
 
-/** The models of a region that the script has no planet for are those of this one. */
-export const planetOf = (id: number) => (layout.planets.includes(id) ? id : 900)
+/** The small things of a region that the script does not know are those of this one. */
+export const kitOf = (id: number) => (layout.regions.includes(id) ? id : 900)
 
-/** A planet grows with the number of its areas, between these radii in meters. */
-const radiusOf = (count: number) => Math.min(22, Math.max(16, 4.9 * Math.sqrt(count + 1)))
-
-/** How far from the place of arrival the first of a few areas stands, in meters. */
-const ARRIVAL = 9.6
-
-/** The turns that are tried, in order, for the way a landmark looks. */
-const TURNS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((step) => (step * Math.PI) / 6)
-
-/** Below this many areas, an even spread would hide all of them behind the horizon. */
-const FEW = 6
-
-/** From the middle of a landmark: how far its ground reaches, and where its picture stands. */
+/** How far down the road the first area stands, and how far each next one is from it. */
+const FIRST = 12
+const GAP = 8
+/** Half the width of the road, and of the ground that can be walked on. */
+export const ROAD = 1.9
+export const HALF = 13
+/** From the middle of a landmark: how far its ground reaches. */
 export const GROUND = 3.1
-export const EASEL: [number, number] = [2.5, 2.7]
-/** Where a visitor stands to look at a landmark, to the side and before it. */
-const READING: [number, number] = [1.1, 7.8]
-/** How far behind the place of arrival the way back to the lobby is. */
-const BACK = 6.5
-/** How far a walker who is seen from behind looks past a picture, so the body does not hide it. */
-const ASIDE = 0.34
+/** How far past the last area the gates to the other regions stand. */
+const TAIL = 14
+/** How far behind the place of arrival the gate to the lobby stands. */
+export const BACK = 6.5
 
-const UP = new Vector3(0, 1, 0)
-const GOLDEN = Math.PI * (3 - Math.sqrt(5))
-
-/** The part of "toward" that lies flat on the ground at "up". */
-function tangent(up: Vector3, toward: Vector3) {
-  const flat = toward.clone().addScaledVector(up, -toward.dot(up))
-  // A point right below or above says no way, so any flat way does.
-  if (flat.lengthSq() < 1e-6) flat.set(0, 0, 1).addScaledVector(up, -up.z)
-  return flat.normalize()
-}
-
-/** The turn of a thing that stands on the ground at "up" and looks along the flat "front". */
-export function standing(up: Vector3, front: Vector3) {
-  const right = new Vector3().crossVectors(up, front)
-  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, front))
-}
-
-export type Place = { up: Vector3; frame: Quaternion }
+/** A thing on the ground: where it stands, and its turn about the upright line. */
+export type Place = { x: number; z: number; turn: number }
 
 export type Site = Place & {
   kind: string
+  /** -1 left of the road, 1 right of it. */
+  side: -1 | 1
   /** The picture on its easel, and the flag of a surveyed area. */
   easel: Place
   flag: Place
-  /** Where a visitor stands to look, and the turn of the planet that brings it on top. */
-  view: Quaternion
+  /** The spot on the road where a visitor is at the area. */
+  door: { x: number; z: number }
 }
 
-export type Planet = {
-  radius: number
+export type Road = {
   sites: Site[]
-  /** The way back to the lobby. */
-  exit: Place
+  /** The end of the road, where the gates to the other regions stand. */
+  end: number
 }
 
-/** The place that is reached from "from" by walking "x" to the right and "z" to the front. */
-function walk(from: Place, x: number, z: number, radius: number) {
-  const away = Math.hypot(x, z)
-  const way = new Vector3(x, 0, z).normalize().applyQuaternion(from.frame)
-  return from.up
-    .clone()
-    .multiplyScalar(Math.cos(away / radius))
-    .addScaledVector(way, Math.sin(away / radius))
-}
+const sideOf = (index: number): -1 | 1 => (index % 2 ? 1 : -1)
+const along = (index: number) => -FIRST - index * GAP
 
-/** A thing at "up" that looks toward the point "at". */
-const facing = (up: Vector3, at: Vector3): Place => ({
-  up,
-  frame: standing(up, tangent(up, at)),
-})
-
-/**
- * Spreads the areas of one region over its planet. The visitor arrives at the north pole, the
- * first area lies ahead, and every area is the nearest one to the area before it.
- */
-export function layOut(lands: Land[]): Planet {
-  const count = lands.length
-  const radius = radiusOf(count)
-  const free =
-    count < FEW
-      ? // A few areas: the first one is close enough to stand above the horizon on arrival.
-        Array.from({ length: count }, (_, index) =>
-          new Vector3().setFromSphericalCoords(
-            1,
-            ARRIVAL / radius + (index * 1.6) / Math.max(count - 1, 1),
-            Math.PI + index * GOLDEN,
-          ),
-        )
-      : // An even spread over the ball, without its first point, where the visitor arrives.
-        Array.from({ length: count }, (_, index) => {
-          // The shares keep both poles free, so no two areas crowd each other there.
-          const y = 1 - (2 * (index + 1.2)) / (count + 1.4)
-          const ring = Math.sqrt(Math.max(0, 1 - y * y))
-          const angle = (index + 1) * GOLDEN
-          return new Vector3(ring * Math.cos(angle), y, ring * Math.sin(angle))
-        })
-  const tour: Vector3[] = []
-  let here = UP
-  while (free.length) {
-    let best = 0
-    free.forEach((point, index) => {
-      if (point.dot(here) > free[best].dot(here)) best = index
-    })
-    here = free.splice(best, 1)[0]
-    tour.push(here)
-  }
-  // Turn the whole tour about the pole, so its start is straight ahead, along -z.
-  const ahead = tour[0] ? Math.atan2(tour[0].x, -tour[0].z) : 0
-  tour.forEach((point) => point.applyAxisAngle(UP, ahead))
-
-  /** Whether a visitor, and the camera behind them, would stand clear of all other areas. */
-  const clear = (from: Place) =>
-    [READING[1], READING[1] + 2.5, READING[1] + 4].every((z) => {
-      const point = walk(from, READING[0], z, radius)
-      return tour.every((other) => other === from.up || point.angleTo(other) * radius > 5.6)
-    })
-
-  const sites = tour.map((up, index): Site => {
-    const toward = facing(up, tour[index - 1] ?? UP)
-    // A landmark looks back along the way, or else the first way beside it that is clear.
-    const from =
-      TURNS.map((angle) => ({
-        up,
-        frame: new Quaternion().setFromAxisAngle(up, angle).multiply(toward.frame),
-      })).find(clear) ?? toward
-    const eye = walk(from, READING[0], READING[1], radius)
-    // The visitor looks back along the way from the landmark.
-    const back = tangent(eye, walk(from, READING[0], READING[1] + 4, radius))
-    const view = standing(eye, back).invert()
+/** Lays the areas of one region along its road. */
+export function layOut(lands: Land[]): Road {
+  const sites = lands.map((land, index): Site => {
+    const side = sideOf(index)
+    const z = along(index)
     return {
-      ...from,
-      kind: KINDS[lands[index].area.id] ?? SPARE,
-      easel: facing(walk(from, EASEL[0], EASEL[1], radius), eye),
-      flag: facing(walk(from, -2.4, 2.5, radius), eye),
-      view,
+      x: side * 8.5,
+      z,
+      // Everything looks toward the visitor who comes down the road.
+      turn: -side,
+      side,
+      kind: KINDS[land.area.id] ?? SPARE,
+      easel: { x: side * 3.8, z: z - 3, turn: -side * 0.5 },
+      flag: { x: side * 4.4, z: z + 3, turn: -side * 0.6 },
+      door: { x: side * 2, z: z + 2 },
     }
   })
-
-  const behind = new Vector3(0, Math.cos(BACK / radius), Math.sin(BACK / radius))
-  return { radius, sites, exit: facing(behind, UP) }
+  return { sites, end: along(Math.max(lands.length - 1, 0)) - TAIL }
 }
 
-/** Where a visitor stands to look at an area; the scene turns the planet to it. */
+/** Where a visitor stands to look at an area. */
 export function spotAtSite(index: number, third: boolean): Spot {
-  const heading = Math.PI
+  const side = sideOf(index)
+  // Between the picture and the landmark, so a body seen from behind hides neither.
+  const yaw = -side * 0.64
   return {
-    x: 0,
-    z: 0,
-    yaw: third ? ASIDE : 0,
-    pitch: third ? 0.1 : 0.03,
-    heading,
-    to: index,
+    x: -side * 0.5,
+    z: along(index) + 7,
+    yaw,
+    pitch: third ? 0.08 : 0.04,
+    heading: yaw + Math.PI,
   }
 }
 
-/** Where a visitor stands who has just landed. */
+/** Where a visitor stands who has just arrived. */
 export const START: Spot = { x: 0, z: 0, yaw: 0, pitch: -0.04, heading: Math.PI }

@@ -22,6 +22,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  PlaneGeometry,
   Quaternion,
   SRGBColorSpace,
   Vector3,
@@ -31,19 +32,23 @@ import {
 } from 'three'
 import orreryUrl from '../assets/map/orrery.glb?url'
 import {
+  airOf,
+  BACK,
   colorsOf,
   GROUND,
+  HALF,
   LAYOUT,
   MODELS,
-  planetOf,
-  standing,
+  kitOf,
+  ROAD,
   type Land,
-  type Planet,
+  type Road,
   type Site,
 } from '../lib/atlas'
 import { assetUrl } from '../lib/characters'
-import { regionColors, type Region } from '../lib/map'
+import { regionColors } from '../lib/map'
 import { CARD, drawCard } from './atlasFace'
+import { INK } from './lettering'
 import Sign from './Sign'
 
 export type Parts = Map<string, Mesh>
@@ -52,10 +57,6 @@ const PIVOTS = LAYOUT.pivots as unknown as Record<string, [number, number, numbe
 const noRaycast = () => null
 const calm = () => Boolean(window.SakugaFX?.calm)
 const UP = new Vector3(0, 1, 0)
-const ONE = new Vector3(1, 1, 1)
-
-/** The way to the sun, in the axes of the planet, so a walk to the far side ends in the night. */
-export const SUN = new Vector3(0.14, 0.62, -0.77).normalize()
 
 /** The same numbers at every visit, from 0 to 1. */
 function dice(seed: number) {
@@ -68,26 +69,20 @@ function dice(seed: number) {
   }
 }
 
-/** A point anywhere on a ball, all places equally likely. */
-function anywhere(roll: () => number) {
-  const y = roll() * 2 - 1
-  const angle = roll() * Math.PI * 2
-  const ring = Math.sqrt(1 - y * y)
-  return new Vector3(ring * Math.cos(angle), y, ring * Math.sin(angle))
-}
-
 /** The meshes of the file, each with the material that the end of its name asks for. */
 export function useAtlasParts(): Parts {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
   const { nodes } = useGLTF(orreryUrl, false, true)
 
   const materials = useMemo(() => {
-    const painted = { vertexColors: true, side: DoubleSide, fog: false }
+    const painted = { vertexColors: true, side: DoubleSide }
     return {
       lit: new MeshLambertMaterial({ ...painted, flatShading: true }),
-      glow: new MeshBasicMaterial(painted),
+      // What shines is not dimmed by the haze, so the sun stays bright far away.
+      glow: new MeshBasicMaterial({ ...painted, fog: false }),
       beam: new MeshBasicMaterial({
         ...painted,
+        fog: false,
         transparent: true,
         opacity: 0.2,
         depthWrite: false,
@@ -155,25 +150,6 @@ function Billboard({
   })
   return (
     <group ref={group} position={position} scale={scale}>
-      {children}
-    </group>
-  )
-}
-
-/** A name that faces the eyes from every side, and hangs below its planet on the screen. */
-function Caption({ children }: { children: ReactNode }) {
-  const group = useRef<Group>(null)
-  const work = useMemo(() => ({ turn: new Quaternion(), down: new Vector3() }), [])
-  useFrame(({ camera }) => {
-    const thing = group.current
-    if (!thing?.parent) return
-    thing.parent.getWorldQuaternion(work.turn).invert()
-    thing.position.copy(work.down.set(0, -5.8, 0).applyQuaternion(camera.quaternion))
-    thing.position.applyQuaternion(work.turn)
-    thing.quaternion.copy(work.turn).multiply(camera.quaternion)
-  })
-  return (
-    <group ref={group} scale={4.2}>
       {children}
     </group>
   )
@@ -266,7 +242,7 @@ function Picture({ land }: { land: Land }) {
   return (
     <mesh position={[0, 1.84, 0.06]}>
       <planeGeometry args={[2.55, 1.7]} />
-      <meshBasicMaterial map={texture} fog={false} />
+      <meshBasicMaterial map={texture} />
     </mesh>
   )
 }
@@ -293,14 +269,10 @@ function Flag({ parts }: { parts: Parts }) {
   )
 }
 
-const at = ({ up }: { up: Vector3 }, radius: number) =>
-  up.clone().multiplyScalar(radius)
-
 type SiteProps = {
   parts: Parts
   land: Land
   site: Site
-  radius: number
   awake: boolean
   drawn: boolean
   surveyed: boolean
@@ -308,8 +280,8 @@ type SiteProps = {
   onPick: () => void
 }
 
-/** One area on its planet: its landmark, its name, its picture and its flag. */
-export function AreaSite({ parts, land, site, radius, awake, drawn, surveyed, index, onPick }: SiteProps) {
+/** One area beside the road: its landmark, its name, its picture and its flag. */
+export function AreaSite({ parts, land, site, awake, drawn, surveyed, index, onPick }: SiteProps) {
   const model = MODELS[site.kind]
   const body = useRef<Group>(null)
   const level = useRef(0)
@@ -332,7 +304,7 @@ export function AreaSite({ parts, land, site, radius, awake, drawn, surveyed, in
 
   return (
     <>
-      <group position={at(site, radius)} quaternion={site.frame}>
+      <group position={[site.x, 0, site.z]} rotation={[0, site.turn, 0]}>
         <group ref={body} onClick={pick}>
           <Part mesh={parts.get(`or_site_${site.kind}_paint`)} solid />
           <Part mesh={parts.get(`or_site_${site.kind}_glow`)} />
@@ -341,7 +313,7 @@ export function AreaSite({ parts, land, site, radius, awake, drawn, surveyed, in
         <Billboard position={[0, Math.max(model.high + 1, 5.2), 0]} scale={2}>
           <Sign
             solid
-            title={land.name}
+            title={`${land.no} · ${land.name}`}
             note={surveyed ? 'Surveyed ✓' : `${reports.length} ${reports.length === 1 ? 'report' : 'reports'}`}
             shadow={surveyed ? '#ffd45a' : theme.accent}
             position={[0, 0, 0]}
@@ -349,13 +321,17 @@ export function AreaSite({ parts, land, site, radius, awake, drawn, surveyed, in
         </Billboard>
       </group>
 
-      <group position={at(site.easel, radius)} quaternion={site.easel.frame} onClick={pick}>
+      <group
+        position={[site.easel.x, 0, site.easel.z]}
+        rotation={[0, site.easel.turn, 0]}
+        onClick={pick}
+      >
         <Part mesh={parts.get('or_easel_paint')} />
         {drawn && <Picture land={land} />}
       </group>
 
       {surveyed && (
-        <group position={at(site.flag, radius)} quaternion={site.flag.frame}>
+        <group position={[site.flag.x, 0, site.flag.z]} rotation={[0, site.flag.turn, 0]}>
           <Flag parts={parts} />
         </group>
       )}
@@ -386,35 +362,193 @@ function Many({ geometry, material, spread }: { geometry: BufferGeometry; materi
   )
 }
 
-/** The small things that grow and lie all over a planet, away from the landmarks. */
-function Bits({ parts, region, planet }: { parts: Parts; region: number; planet: Planet }) {
+/** Lays a flat thing on the ground. */
+const onGround = (x: number, y: number, z: number, size: number) =>
+  new Matrix4().makeScale(size, size, size).setPosition(x, y, z)
+
+/** How far the ground reaches past both sides of the road, and past both of its ends. */
+const WIDE = 120
+const PAST = 120
+/** The size of one patch of ground, in meters. */
+const PATCH = 4
+
+/** The low-poly ground, painted in patches of two shades. */
+function Fields({ region, end }: { region: number; end: number }) {
+  const geometry = useMemo(() => {
+    const roll = dice(region * 31 + 7)
+    const depth = PAST * 2 - end
+    const plane = new PlaneGeometry(
+      WIDE * 2,
+      depth,
+      Math.ceil((WIDE * 2) / PATCH),
+      Math.ceil(depth / PATCH),
+    )
+    const flat = plane.rotateX(-Math.PI / 2).translate(0, 0, end / 2).toNonIndexed()
+    plane.dispose()
+    const [low, high] = airOf(region).ground.map((color) => new Color(color))
+    const shade = new Color()
+    const colors: number[] = []
+    const points = flat.getAttribute('position')
+    for (let face = 0; face < points.count / 3; face++) {
+      const x = points.getX(face * 3)
+      const z = points.getZ(face * 3)
+      // Wide waves make fields, and chance breaks them up.
+      const wave = Math.sin(x * 0.11 + Math.sin(z * 0.05) * 2) * Math.sin(z * 0.09 + x * 0.03)
+      shade.lerpColors(low, high, MathUtils.clamp(0.5 + wave * 0.7 + (roll() - 0.5) * 0.35, 0, 1))
+      for (let corner = 0; corner < 3; corner++) colors.push(shade.r, shade.g, shade.b)
+    }
+    flat.setAttribute('color', new Float32BufferAttribute(colors, 3))
+    return flat
+  }, [region, end])
+  useEffect(() => () => geometry.dispose(), [geometry])
+
+  return (
+    <mesh geometry={geometry} position={[0, -0.02, 0]} raycast={noRaycast}>
+      <meshLambertMaterial vertexColors />
+    </mesh>
+  )
+}
+
+/** A flat rectangle on the ground. */
+function Slab({
+  x,
+  y,
+  z,
+  wide,
+  long,
+  color,
+}: {
+  x: number
+  y: number
+  z: number
+  wide: number
+  long: number
+  color: string
+}) {
+  return (
+    <mesh position={[x, y, z]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRaycast}>
+      <planeGeometry args={[wide, long]} />
+      <meshLambertMaterial color={color} />
+    </mesh>
+  )
+}
+
+/** Two bars that meet in a tip toward -z. */
+const CHEVRON = [-1, 1].flatMap((side) => {
+  const [tip, back, outer, thick] = [-0.45, 0.2, 0.7, 0.28]
+  const a = [0, 0, tip]
+  const b = [side * outer, 0, back]
+  const c = [side * outer, 0, back + thick]
+  const d = [0, 0, tip + thick]
+  return [a, b, c, a, c, d].flat()
+})
+
+/** The arrows on the road, which all point forward. */
+function Arrows({ end, color }: { end: number; color: string }) {
+  const mesh = useRef<InstancedMesh>(null)
+  const chevron = useMemo(
+    () => new BufferGeometry().setAttribute('position', new Float32BufferAttribute(CHEVRON, 3)),
+    [],
+  )
+  useEffect(() => () => chevron.dispose(), [chevron])
+  const count = Math.floor((-end - 2) / 4)
+
+  useLayoutEffect(() => {
+    const copies = mesh.current
+    if (!copies) return
+    for (let index = 0; index < count; index++) {
+      copies.setMatrixAt(index, onGround(0, 0.03, -2.5 - index * 4, 1))
+    }
+    copies.instanceMatrix.needsUpdate = true
+  }, [count])
+
+  return (
+    <instancedMesh
+      key={count}
+      ref={mesh}
+      args={[chevron, undefined, count]}
+      frustumCulled={false}
+      raycast={noRaycast}
+    >
+      <meshBasicMaterial color={color} side={DoubleSide} transparent opacity={0.7} depthWrite={false} />
+    </instancedMesh>
+  )
+}
+
+/** The number of an area, painted on the road before it. It reads upright on the way forward. */
+function RoadNumber({ site, no, done, color }: { site: Site; no: number; done: boolean; color: string }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 256
+    const g = canvas.getContext('2d')!
+    g.beginPath()
+    g.arc(128, 128, 112, 0, Math.PI * 2)
+    g.fillStyle = done ? '#ffd45a' : '#ffffff'
+    g.fill()
+    g.lineWidth = 22
+    g.strokeStyle = done ? INK : color
+    g.stroke()
+    g.fillStyle = INK
+    g.font = "italic 800 128px 'Avenir Next', Nunito, 'Segoe UI', system-ui, sans-serif"
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText(String(no), 122, 136)
+    const face = new CanvasTexture(canvas)
+    face.colorSpace = SRGBColorSpace
+    face.anisotropy = 8
+    return face
+  }, [no, done, color])
+  useEffect(() => () => texture.dispose(), [texture])
+
+  return (
+    <mesh
+      position={[site.side * 1.1, 0.05, site.door.z]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      raycast={noRaycast}
+    >
+      {/* Long along the road, as painted marks are, so it reads from low and far. */}
+      <planeGeometry args={[1.3, 2.3]} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+    </mesh>
+  )
+}
+
+/** The small things that grow and lie all over the land, away from the road and the areas. */
+function Bits({ parts, region, road }: { parts: Parts; region: number; road: Road }) {
   const kinds = useMemo(() => {
     const roll = dice(region * 97 + 5)
-    const { radius, sites, exit } = planet
+    const { sites, end } = road
     const taken = [
-      ...sites.map((site) => ({ up: site.up, away: GROUND + 0.5 })),
-      ...sites.map((site) => ({ up: site.easel.up, away: 1.7 })),
-      { up: UP, away: 3.4 },
-      { up: exit.up, away: 2 },
+      ...sites.map((site) => ({ x: site.x, z: site.z, away: GROUND + 0.5 })),
+      ...sites.map((site) => ({ ...site.easel, away: 1.9 })),
+      ...sites.map((site) => ({ ...site.flag, away: 0.9 })),
+      { x: 0, z: BACK, away: 2.2 },
+      ...[-5, -3, 0, 3, 5].map((x) => ({ x, z: end, away: 2.2 })),
     ]
+    const [wide, near] = [HALF + 22, 24]
+    const depth = near * 2 - end
     return [0, 1, 2].map((kind) => {
-      const mesh = parts.get(`or_bit_${planetOf(region)}_${kind}_paint`)
+      const mesh = parts.get(`or_bit_${kitOf(region)}_${kind}_paint`)
       const spread: Spread[] = []
-      const wanted = Math.round(radius * radius * [0.5, 0.22, 0.2][kind])
+      const wanted = Math.round(wide * 2 * depth * [0.09, 0.04, 0.035][kind])
       for (let tries = 0; tries < wanted * 3 && spread.length < wanted && mesh; tries++) {
-        const up = anywhere(roll)
-        if (taken.some((place) => up.angleTo(place.up) * radius < place.away)) continue
-        const spin = new Quaternion().setFromAxisAngle(UP, roll() * Math.PI * 2)
-        const turn = new Quaternion().setFromUnitVectors(UP, up).multiply(spin)
+        const x = (roll() * 2 - 1) * wide
+        const z = near - roll() * depth
         const size = 0.6 + roll() * 0.8
+        const spin = new Quaternion().setFromAxisAngle(UP, roll() * Math.PI * 2)
+        // The road, its side paths and the cross road at its end stay free.
+        if (Math.abs(x) < ROAD + 0.7 && z < BACK + 2 && z > end - 2) continue
+        if (Math.abs(x) < 7.2 && Math.abs(z - end - 0.6) < 2.5) continue
+        if (sites.some((site) => x * site.side > 0 && Math.abs(x) < 6 && Math.abs(z - site.z) < 1.2)) continue
+        if (taken.some((place) => Math.hypot(x - place.x, z - place.z) < place.away)) continue
         const matrix = new Matrix4()
-          .compose(up.multiplyScalar(radius - 0.03), turn, new Vector3(size, size, size))
+          .compose(new Vector3(x, -0.03, z), spin, new Vector3(size, size, size))
           .multiply(mesh.matrix)
         spread.push({ matrix })
       }
       return { mesh, spread }
     })
-  }, [parts, region, planet])
+  }, [parts, region, road])
 
   return (
     <>
@@ -433,70 +567,13 @@ function Bits({ parts, region, planet }: { parts: Parts; region: number; planet:
   )
 }
 
-/** Lays a flat thing on the ground at "up". */
-const onGround = (up: Vector3, radius: number, size: number, turn?: Quaternion) =>
-  new Matrix4().compose(
-    up.clone().multiplyScalar(radius),
-    turn ?? new Quaternion().setFromUnitVectors(UP, up),
-    ONE.clone().multiplyScalar(size),
-  )
-
-/** The dotted route from the place of arrival through all areas, golden where it was walked. */
-function Route({ planet, flags }: { planet: Planet; flags: boolean[] }) {
-  const mesh = useRef<InstancedMesh>(null)
-  const dot = useMemo(() => new CircleGeometry(0.17, 8).rotateX(-Math.PI / 2), [])
-  useEffect(() => () => dot.dispose(), [dot])
-  const dots = useMemo(() => {
-    const { radius, sites } = planet
-    return sites.flatMap((site, leg) => {
-      const from = leg ? sites[leg - 1].up : UP
-      const angle = from.angleTo(site.up)
-      const axis = new Vector3().crossVectors(from, site.up).normalize()
-      const count = Math.floor((angle * radius) / 1.15)
-      return Array.from({ length: count }, (_, index) => {
-        const up = from.clone().applyAxisAngle(axis, (angle * (index + 0.5)) / count)
-        return { leg, up }
-      }).filter(
-        ({ up }) =>
-          up.angleTo(UP) * radius > 2.8 &&
-          sites.every((other) => up.angleTo(other.up) * radius > GROUND + 0.3),
-      )
-    })
-  }, [planet])
-
-  useLayoutEffect(() => {
-    const copies = mesh.current
-    if (!copies) return
-    const plain = new Color('#ffffff')
-    const walked = new Color('#ffc42e')
-    dots.forEach(({ leg, up }, index) => {
-      copies.setMatrixAt(index, onGround(up, planet.radius + 0.05, flags[leg] ? 1.25 : 1))
-      copies.setColorAt(index, flags[leg] ? walked : plain)
-    })
-    copies.instanceMatrix.needsUpdate = true
-    if (copies.instanceColor) copies.instanceColor.needsUpdate = true
-  }, [dots, flags.join()])
-
-  return (
-    <instancedMesh
-      key={dots.length}
-      ref={mesh}
-      args={[dot, undefined, dots.length]}
-      frustumCulled={false}
-      raycast={noRaycast}
-    >
-      <meshBasicMaterial transparent opacity={0.85} depthWrite={false} fog={false} />
-    </instancedMesh>
-  )
-}
-
 /** How many drops of ink a walk leaves behind. */
 const DROPS = 260
 
 /** The line that the walker draws onto the map, in ink that is laid drop after drop. */
-export type Ink = { drop: (up: Vector3) => void }
+export type Ink = { drop: (x: number, z: number) => void }
 
-export function Trail({ ink, radius, color }: { ink: RefObject<Ink | null>; radius: number; color: string }) {
+export function Trail({ ink, color }: { ink: RefObject<Ink | null>; color: string }) {
   const mesh = useRef<InstancedMesh>(null)
   const dot = useMemo(() => new CircleGeometry(0.11, 7).rotateX(-Math.PI / 2), [])
   useEffect(() => () => dot.dispose(), [dot])
@@ -509,251 +586,169 @@ export function Trail({ ink, radius, color }: { ink: RefObject<Ink | null>; radi
     for (let index = 0; index < DROPS; index++) copies.setMatrixAt(index, none)
     copies.instanceMatrix.needsUpdate = true
     let next = 0
-    let last: Vector3 | undefined
+    let last: [number, number] | undefined
     ink.current = {
-      drop: (up) => {
-        if (last && last.angleTo(up) * radius < 0.7) return
-        last = up.clone()
-        copies.setMatrixAt(next, onGround(up, radius + 0.07, 1))
+      drop: (x, z) => {
+        if (last && Math.hypot(x - last[0], z - last[1]) < 0.7) return
+        last = [x, z]
+        copies.setMatrixAt(next, onGround(x, 0.07, z, 1))
         copies.instanceMatrix.needsUpdate = true
         next = (next + 1) % DROPS
       },
     }
-  }, [radius])
+  }, [])
 
   return (
     <instancedMesh ref={mesh} args={[dot, undefined, DROPS]} frustumCulled={false} raycast={noRaycast}>
-      <meshBasicMaterial color={color} fog={false} />
+      <meshBasicMaterial color={color} />
     </instancedMesh>
   )
 }
 
-/** The ground of one planet and everything that lies on it. */
-export function Ground({ parts, region, planet, flags }: { parts: Parts; region: number; planet: Planet; flags: boolean[] }) {
-  const name = `or_planet_${planetOf(region)}`
+/** The ground of one region, its road and everything that lies on it. */
+export function Ground({
+  parts,
+  region,
+  road,
+  flags,
+}: {
+  parts: Parts
+  region: number
+  road: Road
+  flags: boolean[]
+}) {
+  const { sites, end } = road
+  const theme = regionColors(region)
+  const paving = airOf(region).road
+  // From behind the gate to the lobby to the gates at the far end.
+  const middle = (BACK + end) / 2
+  const long = BACK - end
   return (
     <>
-      <group scale={planet.radius}>{both(parts, name)}</group>
-      <Bits parts={parts} region={region} planet={planet} />
-      <Route planet={planet} flags={flags} />
-      {/* The compass rose of the place of arrival. */}
-      <group position={[0, planet.radius, 0]}>{both(parts, 'or_rose')}</group>
+      <Fields region={region} end={end} />
+      <Slab x={0} y={0.01} z={middle} wide={ROAD * 2} long={long} color={paving} />
+      {[-1, 1].map((side) => (
+        <Slab key={side} x={side * ROAD} y={0.02} z={middle} wide={0.18} long={long} color={theme.accent} />
+      ))}
+      {/* The cross road before the gates to the other regions. */}
+      <Slab x={0} y={0.015} z={end + 0.6} wide={13} long={3} color={paving} />
+      <Arrows end={end} color={theme.deep} />
+      {sites.map((site, index) => (
+        <group key={index}>
+          {/* A side path from the road to the landmark. */}
+          <Slab
+            x={site.side * (ROAD + 2)}
+            y={0.025}
+            z={site.z}
+            wide={4}
+            long={1.1}
+            color={flags[index] ? '#ffc42e' : paving}
+          />
+          <RoadNumber site={site} no={index + 1} done={flags[index]} color={theme.accent} />
+        </group>
+      ))}
+      <Bits parts={parts} region={region} road={road} />
     </>
   )
 }
 
-/** Where the other planets hang, as seen from the place of arrival. */
-const PLACES = [
-  new Vector3(-0.42, 0.5, -0.76),
-  new Vector3(0.47, 0.48, -0.74),
-  new Vector3(0.66, 0.5, 0.56),
-  new Vector3(-0.8, -0.45, 0.4),
-].map((place) => place.normalize())
-
-function Neighbor({ parts, region, place, index, onTravel }: { parts: Parts; region: Region; place: Vector3; index: number; onTravel: () => void }) {
-  const globe = useRef<Group>(null)
-  const ring = useRef<Group>(null)
-  const [over, setOver] = useState(false)
-  const turn = useMemo(() => new Quaternion().setFromUnitVectors(UP, place), [place])
-  const theme = regionColors(region.id)
-
-  useFrame(({ clock }, delta) => {
-    if (!globe.current || !ring.current) return
-    const step = Math.min(delta, 0.05)
-    const size = over ? 4 : 3.3
-    globe.current.scale.setScalar(MathUtils.damp(globe.current.scale.x, size, 8, step))
-    if (calm()) return
-    globe.current.rotation.y = clock.elapsedTime * 0.12 + index
-    ring.current.rotation.y = clock.elapsedTime * 0.3
-  })
-
-  return (
-    // Its own upright line points away from the planet underfoot.
-    <group position={place.clone().multiplyScalar(48)} quaternion={turn}>
-      <group
-        ref={globe}
-        scale={3.3}
-        onPointerOver={(event: ThreeEvent<PointerEvent>) => {
-          event.stopPropagation()
-          setOver(true)
-        }}
-        onPointerOut={() => setOver(false)}
-        onClick={(event: ThreeEvent<MouseEvent>) => {
-          event.stopPropagation()
-          if (event.delta <= 6) onTravel()
-        }}
-      >
-        <Part mesh={parts.get(`or_planet_${planetOf(region.id)}_paint`)} solid />
-        <Part mesh={parts.get(`or_planet_${planetOf(region.id)}_glow`)} />
-      </group>
-      <group rotation={[0.4, 0, 0.25]}>
-        <group ref={ring} scale={4.8}>
-          {both(parts, 'or_hoop')}
-        </group>
-      </group>
-      <Caption>
-        <Sign
-          solid
-          title={region.name}
-          note={`${region.areas.length} areas · click to travel`}
-          shadow={theme.accent}
-          position={[0, 0, 0]}
-        />
-      </Caption>
-    </group>
-  )
-}
-
-/** The brass hoops of the armillary sphere: their size, their tilt and how fast they turn. */
-const HOOPS = [
-  { size: 55, tilt: [0.45, 0, 0.2], speed: 0.012 },
-  { size: 61, tilt: [-0.9, 0, 0.55], speed: -0.009 },
-  { size: 68, tilt: [1.35, 0, -0.35], speed: 0.006 },
-] as const
-
-/** What hangs far away and turns with the planet: stars, hoops, the sun and the other planets. */
-export function Heavens({
-  parts,
-  others,
-  night,
-  onTravel,
-}: {
-  parts: Parts
-  others: Region[]
-  night: RefObject<number>
-  onTravel: (region: Region) => void
-}) {
-  const hoops = useRef<(Group | null)[]>([])
+/** The stars and the sun, which stay as far away wherever the visitor walks. */
+export function Heavens({ parts, night }: { parts: Parts; night: RefObject<number> }) {
+  const whole = useRef<Group>(null)
   const rays = useRef<Group>(null)
   const stars = useRef<PointsMaterial>(null)
   const field = useMemo(() => {
     const roll = dice(11)
-    const geometry = new BufferGeometry()
-    const points = Array.from({ length: 1400 }, () =>
-      anywhere(roll).multiplyScalar(120 + roll() * 60),
-    )
-    geometry.setAttribute(
+    const points = Array.from({ length: 900 }, () => {
+      const y = 0.06 + roll() * 0.94
+      const angle = roll() * Math.PI * 2
+      const ring = Math.sqrt(1 - y * y)
+      const far = 120 + roll() * 60
+      return [ring * Math.cos(angle) * far, y * far, ring * Math.sin(angle) * far]
+    })
+    return new BufferGeometry().setAttribute(
       'position',
-      new Float32BufferAttribute(points.flatMap((point) => point.toArray()), 3),
+      new Float32BufferAttribute(points.flat(), 3),
     )
-    return geometry
   }, [])
   useEffect(() => () => field.dispose(), [field])
-  const toPlanet = useMemo(
-    () => new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), SUN.clone().negate()),
-    [],
-  )
 
-  useFrame(({ clock }) => {
-    if (stars.current) stars.current.opacity = 0.12 + night.current * 0.88
-    if (calm()) return
-    hoops.current.forEach((hoop, index) => {
-      if (hoop) hoop.rotation.y = clock.elapsedTime * HOOPS[index].speed
-    })
-    if (rays.current) rays.current.rotation.z = clock.elapsedTime * 0.15
+  useFrame(({ clock, camera }) => {
+    whole.current?.position.set(camera.position.x, 0, camera.position.z)
+    if (stars.current) stars.current.opacity = night.current * 0.9
+    if (rays.current && !calm()) rays.current.rotation.z = clock.elapsedTime * 0.15
   })
 
   return (
-    <>
+    <group ref={whole}>
       <points geometry={field} raycast={noRaycast}>
         <pointsMaterial ref={stars} color="#ffffff" size={0.9} transparent depthWrite={false} fog={false} />
       </points>
-
-      {HOOPS.map(({ size, tilt }, index) => (
-        <group key={size} rotation={[...tilt]}>
-          <group
-            ref={(group) => {
-              hoops.current[index] = group
-            }}
-            scale={size}
-          >
-            {both(parts, 'or_hoop')}
-          </group>
-        </group>
-      ))}
-
-      <group position={SUN.clone().multiplyScalar(66)} quaternion={toPlanet} scale={3.4}>
+      {/* The sun always hangs ahead, over the far end of the road. */}
+      <group position={[0, 17, -90]} scale={3.4}>
         <Part mesh={parts.get('or_sun_glow')} />
         <group ref={rays}>
           <Part mesh={parts.get('or_sun_move')} />
         </group>
       </group>
-
-      {others.slice(0, PLACES.length).map((region, index) => (
-        <Neighbor
-          key={region.id}
-          parts={parts}
-          region={region}
-          place={PLACES[index]}
-          index={index}
-          onTravel={() => onTravel(region)}
-        />
-      ))}
-    </>
+    </group>
   )
 }
 
-/** A flight around a planet: a great circle at some height, with its own pace. */
-function flights(count: number, seed: number) {
-  const roll = dice(seed)
-  return Array.from({ length: count }, () => {
-    const from = anywhere(roll)
-    const axis = anywhere(roll).cross(from).normalize()
-    return { from, axis, phase: roll() * 7, high: roll(), pace: 0.6 + roll() * 0.8 }
-  })
-}
-
-/** Copies of one model that drift around the planet, upright above the ground below them. */
+/** Copies of one model that drift over the land, from one side to the other. */
 function Flock({
   parts,
   name,
-  radius,
+  end,
   count,
   seed,
   high,
   size,
   speed,
   spin = 0,
-  forward = false,
 }: {
   parts: Parts
   name: string
-  radius: number
+  end: number
   count: number
   seed: number
   /** The lowest and the highest height above the ground. */
   high: [number, number]
   size: number
+  /** Meters in a second. */
   speed: number
   spin?: number
-  /** For things with a head: they look where they fly. */
-  forward?: boolean
 }) {
   const group = useRef<Group>(null)
-  const paths = useMemo(() => flights(count, seed), [count, seed])
-  const turn = useMemo(() => new Quaternion(), [])
-  const way = useMemo(() => new Vector3(), [])
+  const paths = useMemo(() => {
+    const roll = dice(seed)
+    return Array.from({ length: count }, (_, index) => ({
+      x: roll() * 90,
+      // One in every stretch of the road, so they are not all in one place.
+      z: 10 + ((end - 30) * (index + roll())) / count,
+      share: roll(),
+      phase: roll() * 7,
+      pace: 0.6 + roll() * 0.8,
+    }))
+  }, [count, seed, end])
 
   useFrame(({ clock }) => {
     const time = calm() ? 0 : clock.elapsedTime
     group.current?.children.forEach((child, index) => {
-      const { from, axis, phase, high: share, pace } = paths[index]
-      const up = child.position.copy(from).applyAxisAngle(axis, phase + time * speed * pace)
-      if (forward) {
-        child.quaternion.copy(standing(up, way.crossVectors(axis, up).normalize()))
-      } else {
-        child.quaternion.setFromUnitVectors(UP, up)
-        child.quaternion.multiply(turn.setFromAxisAngle(UP, phase + time * spin))
-      }
-      const rise = MathUtils.lerp(high[0], high[1], share) + Math.sin(time * pace + phase) * 0.35
-      up.multiplyScalar(radius + rise)
+      const { x, z, share, phase, pace } = paths[index]
+      child.position.set(
+        ((x + time * speed * pace) % 90) - 45,
+        MathUtils.lerp(high[0], high[1], share) + Math.sin(time * pace + phase) * 0.35,
+        z,
+      )
+      child.rotation.y = phase + time * spin
     })
   })
 
   return (
     <group ref={group}>
       {paths.map((path, index) => (
-        <group key={index} scale={size * (0.75 + path.high * 0.5)}>
+        <group key={index} scale={size * (0.75 + path.share * 0.5)}>
           {both(parts, name)}
         </group>
       ))}
@@ -764,25 +759,19 @@ function Flock({
 /** How many links the body of the dragon has. */
 const LINKS = 24
 
-/** The dragon of Huanglong, which winds around its planet and passes over the place of arrival. */
-function Dragon({ parts, radius }: { parts: Parts; radius: number }) {
+/** The dragon of Huanglong, which circles high over the whole road. */
+function Dragon({ parts, end }: { parts: Parts; end: number }) {
   const group = useRef<Group>(null)
-  const work = useMemo(() => ({ ahead: new Vector3() }), [])
 
   useFrame(({ clock }) => {
-    const time = (calm() ? 0 : clock.elapsedTime * 0.09) + 1.95
-    const way = (t: number, to: Vector3) =>
-      to
-        .set(Math.cos(t), Math.sin(t), 0.45 * Math.sin(t * 3))
-        .normalize()
-        .multiplyScalar(radius + 9.5 + Math.sin(t * 9) * 1.1)
+    const [middle, long, wide] = [end / 2, -end / 2 + 14, 18]
+    // The links keep about the same distance, whatever the size of the loop is.
+    const round = Math.sqrt((long * long + wide * wide) / 2)
+    const lead = (calm() ? 0 : (clock.elapsedTime * 7) / round) - Math.PI / 2
     group.current?.children.forEach((link, index) => {
-      const t = time - index * (1.1 / (radius + 9.5))
-      way(t, link.position)
-      way(t + 0.02, work.ahead).sub(link.position)
-      const up = link.position.clone().normalize()
-      const front = work.ahead.addScaledVector(up, -work.ahead.dot(up)).normalize()
-      link.quaternion.copy(standing(up, front))
+      const t = lead - (index * 1.1) / round
+      link.position.set(Math.cos(t) * wide, 13 + Math.sin(t * 9) * 1.1, middle + Math.sin(t) * long)
+      link.rotation.y = Math.atan2(-Math.sin(t) * wide, Math.cos(t) * long)
     })
   })
 
@@ -801,50 +790,46 @@ function Dragon({ parts, radius }: { parts: Parts; radius: number }) {
   )
 }
 
-/** What flies low around a planet; every region has something of its own. */
-export function Orbiters({
+/** What flies over a region; every region has something of its own. */
+export function Flyers({
   parts,
   region,
-  radius,
+  end,
   night,
 }: {
   parts: Parts
   region: number
-  radius: number
+  end: number
   night: RefObject<number>
 }) {
-  const lights = useRef<Group>(null)
-  useFrame(({ clock }) => {
+  useFrame(() => {
     // The northern lights are faint by day, and bright in the night.
     const curtain = parts.get('or_aurora_beam')?.material
     if (curtain instanceof MeshBasicMaterial) curtain.opacity = 0.05 + night.current * 0.32
-    if (lights.current && !calm()) lights.current.rotation.y = clock.elapsedTime * 0.035
   })
-  const kind = planetOf(region)
+  const kind = kitOf(region)
   return (
     <>
-      <Flock parts={parts} name="or_cloud" radius={radius} count={kind === 900 ? 5 : 12} seed={region + 3}
-        high={[7.5, 11]} size={1.4} speed={0.018} />
-      <Flock parts={parts} name="or_comet" radius={radius} count={4} seed={region + 9}
-        high={[18, 30]} size={2.2} speed={0.22} forward />
-      {kind === 1 && <Dragon parts={parts} radius={radius} />}
+      <Flock parts={parts} name="or_cloud" end={end} count={kind === 900 ? 5 : 11} seed={region + 3}
+        high={[11, 17]} size={1.4} speed={0.5} />
+      {kind === 1 && <Dragon parts={parts} end={end} />}
       {kind === 900 && (
-        <Flock parts={parts} name="or_drone" radius={radius} count={14} seed={41}
-          high={[4.5, 8]} size={0.9} speed={0.09} spin={1.6} />
+        <Flock parts={parts} name="or_drone" end={end} count={12} seed={41}
+          high={[6, 10]} size={0.9} speed={1.6} spin={1.6} />
       )}
       {kind === 3 && (
-        <Flock parts={parts} name="or_balloon" radius={radius} count={13} seed={23}
-          high={[6.5, 12]} size={1.15} speed={0.025} />
+        <Flock parts={parts} name="or_balloon" end={end} count={11} seed={23}
+          high={[9, 15]} size={1.15} speed={0.7} />
       )}
       {kind === 4 && (
-        <group ref={lights}>
-          <group rotation={[0.55, 0, 0.2]} scale={radius * 1.9}>
+        <>
+          <group position={[0, 16, end / 2]} rotation={[0.12, 0, 0.08]} scale={70}>
             <Part mesh={parts.get('or_aurora_beam')} />
           </group>
-          <group rotation={[-1.1, 0.8, 0]} scale={radius * 2.2}>
+          <group position={[0, 22, end / 2]} rotation={[-0.1, 1.2, 0]} scale={90}>
             <Part mesh={parts.get('or_aurora_beam')} />
           </group>
-        </group>
+        </>
       )}
     </>
   )

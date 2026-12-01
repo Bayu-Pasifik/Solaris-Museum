@@ -7,10 +7,11 @@ import AtlasScene from '../three/AtlasScene'
 import AreaReport from './AreaReport'
 import WingWalk, { type Hall } from './WingWalk'
 
-/** The little planets as a hall: every region is one, and its areas stand on it. */
+/** The roads as a hall: every region has one, and its areas stand beside it. */
 const ATLAS: Hall<Land> = {
   theme: colorsOf,
-  note: ({ area }) => `${area.reports.length} ${area.reports.length === 1 ? 'report' : 'reports'}`,
+  note: ({ no, area }) =>
+    `No. ${no} · ${area.reports.length} ${area.reports.length === 1 ? 'report' : 'reports'}`,
   spot: spotAtSite,
   // The strip has no rows here: every area is its own.
   rowOf: (index) => index,
@@ -27,7 +28,7 @@ type Props = {
   walk: WalkChoice
 }
 
-/** The Map room that is walked through, over one little planet for every region. */
+/** The Map room that is walked through, along one flat road for every region. */
 export default function MapWalk({ regions, regionId, areaId, walk }: Props) {
   const lands = useMemo(() => landsOf(regions), [regions])
   const order = useMemo(() => regions.map((region) => region.name), [regions])

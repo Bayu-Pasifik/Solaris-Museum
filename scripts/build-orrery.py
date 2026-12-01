@@ -1,15 +1,14 @@
-"""Builds the Armillary Atlas, the walk of the Map room over little planets. Writes
-src/assets/map/orrery.glb and src/assets/map/orrery.json.
+"""Builds the models of the walk of the Map room. Writes src/assets/map/orrery.glb and
+src/assets/map/orrery.json.
 
     blender --background --factory-startup --python scripts/build-orrery.py
 
 It also runs in an open Blender: it only makes (or remakes) its own scene, "Solaris_Orrery", and
 leaves every other scene alone. The models are original low-poly work and hold no game assets.
 
-Every region is a small planet that hangs in a giant armillary sphere, and every area has a
-landmark of its own on it, chosen from its name. The page spreads the landmarks over the planet,
-turns the planet under the feet of the visitor, and lets a dragon, balloons, survey drones or
-the northern lights circle it.
+Every area has a landmark of its own, chosen from its name. The page lays the landmarks of a
+region along a straight road, and lets a dragon, balloons, survey drones or the northern lights
+pass over it.
 
 Positions in this script and in the JSON file are those of the page: x to the right, y up and z
 toward the visitor. A landmark stands on the zero point and looks along z. "blender" turns the
@@ -32,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from io_scene_gltf2.io.exp import meshopt  # noqa: E402
-from mathutils import Matrix, Quaternion, Vector, noise  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 from lowpoly import TAU, Shape, add, export, linear, make_material, make_scene  # noqa: E402
 
@@ -1261,65 +1260,15 @@ AREAS = {
 }
 
 
-# ---------------------------------------------------------------- the planets
+# ---------------------------------------------------------------- the regions
 
 REGIONS = (1, 900, 3, 4)
-# The ground below a landmark, in the colors of its planet.
+# The ground below a landmark, in the colors of its region.
 PLINTH = {1: c("#c9a24a"), 900: c("#1d2b52"), 3: c("#d9b98c"), 4: c("#cfe4fa")}
 
 
-def planet(region, p, g):
-    """A ball with a radius of one, painted in patches. The page scales it."""
-    verts, faces = ball_data(5)
-    offset = Vector((region % 13, region % 7, 3.1))
-    for face in faces:
-        corners = [verts[i] for i in face]
-        d = (corners[0] + corners[1] + corners[2]).normalized()
-        big = noise.noise(d * 2.1 + offset)
-        small = noise.noise(d * 7.0 + offset)
-        if region == 1:
-            # Golden fields, terraces of jade and rivers.
-            river = abs(noise.noise(d * 3.3 - offset))
-            if river < 0.045:
-                color = c("#35b8b0")
-            elif big > 0.18:
-                color = mix(c("#5c9a52"), c("#8fbc57"), small + 0.5)
-            elif big < -0.2:
-                color = mix(c("#c8793a"), c("#dd9a45"), small + 0.5)
-            else:
-                color = c("#e7bd4d") if int((big + small * 0.25) * 22) % 2 else c("#d4a63f")
-        elif region == 900:
-            # A black sea with a web of light.
-            web = abs(noise.noise(d * 3.4 + offset))
-            if web < 0.03:
-                g.paint([x * 1.0015 for x in corners], c("#37d5ef"))
-            color = mix(c("#0c1532"), c("#1f3260"), big + 0.5 + small * 0.4)
-        elif region == 3:
-            # Islands of warm stone between canals.
-            if big < -0.08:
-                color = mix(c("#1b8fb0"), c("#3cc6c9"), big * 2 + 0.9 + small * 0.3)
-            elif big < 0.0:
-                color = c("#f1ddae")
-            elif small > 0.22:
-                color = c("#7ca054")
-            else:
-                color = mix(c("#cf8a5c"), c("#e5b98c"), small * 1.4 + 0.5)
-        else:
-            # Snow, old ice and cracks that shine.
-            crack = abs(noise.noise(d * 3.6 - offset))
-            if crack < 0.022:
-                g.paint([x * 1.0015 for x in corners], c("#8f7bff"))
-            if big > 0.15:
-                color = mix(c("#f2f8ff"), c("#dcecff"), small + 0.5)
-            elif big < -0.25:
-                color = mix(c("#5f9fd8"), c("#85c4ec"), small + 0.5)
-            else:
-                color = mix(c("#bcd8f5"), c("#d3e6fb"), small + 0.5)
-        p.paint(corners, color)
-
-
 def scatter(region, a, b, d):
-    """Three small things of one planet, which the page strews over it by the hundred."""
+    """Three small things of one region, which the page strews over its land by the hundred."""
     if region == 1:
         for k in range(5):
             a.cyl(math.cos(k * 1.3) * 0.18, 0, math.sin(k * 1.3) * 0.18, 0.06, 0.0, 0.28 + (k % 3) * 0.1, GINKGO if k % 2 else LEAF_LIGHT, 4, rz=math.cos(k) * 0.3)
@@ -1420,18 +1369,6 @@ def sky(mesh, moving):
     for x, r in ((-0.75, 0.55), (0.0, 0.85), (0.8, 0.6), (1.35, 0.35), (-1.3, 0.32)):
         cloud.ball(x, r * 0.22, random.uniform(-0.15, 0.15), r, r * 0.52, r * 0.7, WHITE, 1, 0.05)
 
-    # The brass hoop of the armillary sphere, of radius one, with a mark at every few degrees.
-    hoop = mesh("or_hoop_paint")
-    hoop.hoop(0, 0, 0, 1.0, 0.007, BRASS, seg=160, sides=4)
-    hoop.hoop(0, 0, 0, 1.028, 0.0025, BRASS_DARK, seg=160, sides=3)
-    marks = mesh("or_hoop_glow")
-    for k in range(72):
-        a = TAU * k / 72
-        long = 0.028 if k % 6 == 0 else 0.013
-        hoop.box(math.cos(a) * (1.0 + long / 2), -0.0015, math.sin(a) * (1.0 + long / 2), long, 0.003, 0.004, BRASS_LIGHT, ry=-a)
-        if k % 18 == 0:
-            marks.ball(math.cos(a), 0, math.sin(a), 0.022, 0.022, 0.022, LAMP, 1)
-
     sun = mesh("or_sun_glow")
     sun.ball(0, 0, 0, 1.0, 1.0, 1.0, c("#ffd45a"), 3)
     rays = moving("or_sun_move", (0, 0, 0))
@@ -1439,11 +1376,6 @@ def sky(mesh, moving):
     for k in range(16):
         a = TAU * k / 16
         rays.cyl(math.cos(a) * 1.55, math.sin(a) * 1.55, 0, 0.17, 0.0, 0.9 if k % 2 else 0.5, GOLD, 4, rz=a - math.pi / 2)
-
-    star = mesh("or_comet_glow")
-    star.gem3(0, -0.25, 0, 0.2, 0.5, WHITE, sides=4)
-    for k in range(7):
-        star.gem3(0, -0.12 + k * 0.012, -0.3 - k * 0.38, 0.14 - k * 0.017, 0.26, mix(WHITE, CYAN, k / 6), sides=4)
 
 
 def kit(mesh, moving):
@@ -1474,29 +1406,6 @@ def kit(mesh, moving):
     needle.paint([(0, 0, 0.42), (0, 0.07, 0), (0.2, 0, 0.02)], WHITE)
     needle.paint([(0, 0, 0.42), (-0.2, 0, 0.02), (0, 0.07, 0)], SNOW)
 
-    # The compass rose where a visitor lands. It bends with a ball of 16 meters.
-    rose = mesh("or_rose_paint")
-    light = mesh("or_rose_glow")
-    ball = 16.0
-
-    def bent(radius, angle, up):
-        return (math.cos(angle) * radius, math.sqrt(ball * ball - radius * radius) - ball + up, math.sin(angle) * radius)
-
-    for inner, outer, color, up in ((1.95, 2.2, BRASS, 0.04), (2.3, 2.38, BRASS_DARK, 0.04), (0.42, 0.55, BRASS_DARK, 0.06)):
-        for i in range(48):
-            a, b = TAU * i / 48, TAU * (i + 1) / 48
-            rose.paint([bent(inner, a, up), bent(outer, a, up), bent(outer, b, up), bent(inner, b, up)], color)
-    for k in range(8):
-        a = TAU * k / 8
-        long = 1.9 if k % 2 == 0 else 1.15
-        color = MARBLE if k % 2 == 0 else GOLD
-        tip = bent(long, a, 0.05)
-        left, right = bent(0.42, a - 0.45, 0.07), bent(0.42, a + 0.45, 0.07)
-        rose.paint([bent(0.0, 0, 0.075), left, tip], color)
-        rose.paint([bent(0.0, 0, 0.075), tip, right], mix(color, BRASS_DARK, 0.5))
-    # North, where the walk begins.
-    light.paint([bent(2.5, -math.pi / 2 - 0.12, 0.06), bent(2.95, -math.pi / 2, 0.06), bent(2.5, -math.pi / 2 + 0.12, 0.06)], RED)
-
 
 # ---------------------------------------------------------------- put together
 
@@ -1517,8 +1426,8 @@ def weld(scene):
         mesh.free()
 
 
-def preview(scene, radius=17.0):
-    """Only for the pictures taken in Blender: the four planets with their landmarks."""
+def preview(scene, gap=13.0, across=8):
+    """Only for the pictures taken in Blender: the landmarks, in rows."""
     originals = list(scene.collection.objects)
 
     def show(name, matrix):
@@ -1531,29 +1440,10 @@ def preview(scene, radius=17.0):
 
     # Page coordinates to Blender's, as a matrix.
     turned = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-    for column, region in enumerate(REGIONS):
-        center = Vector((column * radius * 3.0, 0, 0))
-        place = Matrix.Translation(turned @ center) @ Matrix.Scale(radius, 4)
-        show(f"or_planet_{region}_paint", place)
-        show(f"or_planet_{region}_glow", place)
-        kinds = [kind for area, kind in AREAS.items()
-                 if (region == 1 and (area < 11 or area in (12, 14, 46) or 44000 < area < 45000))
-                 or (region == 900 and area in (11, 15))
-                 or (region == 3 and area in range(16, 37) and area not in (11, 15))
-                 or (region == 4 and (36100 < area < 36200 or 41000 < area < 43000))]
-        count = len(kinds) + 1
-        for k, kind in enumerate(kinds, 1):
-            y = 1 - 2 * k / count
-            ring = math.sqrt(max(0.0, 1 - y * y))
-            a = k * 2.39996
-            d = Vector((ring * math.cos(a), y, ring * math.sin(a)))
-            spin = Vector((0, 1, 0)).rotation_difference(d)
-            at = Matrix.Translation(center + d * radius) @ spin.to_matrix().to_4x4()
-            for end in ("paint", "glow"):
-                show(f"or_site_{kind}_{end}", turned @ at @ turned.inverted())
-            if kind in PIVOTS:
-                moved = at @ Matrix.Translation(PIVOTS[kind])
-                show(f"or_site_{kind}_move", turned @ moved @ turned.inverted())
+    for index, kind in enumerate(PIVOTS):
+        at = Matrix.Translation((index % across * gap, 0, index // across * gap))
+        for end, place in (("paint", at), ("glow", at), ("move", at @ Matrix.Translation(PIVOTS[kind]))):
+            show(f"or_site_{kind}_{end}", turned @ place @ turned.inverted())
     for obj in originals:
         obj.hide_set(True)
         obj.hide_render = True
@@ -1564,7 +1454,7 @@ PIVOTS = {}
 
 
 def main():
-    # The same planets at every run.
+    # The same models at every run.
     random.seed(41)
     PIVOTS.clear()
     scene = make_scene("Solaris_Orrery", ("or_", "orrery_"))
@@ -1589,7 +1479,6 @@ def main():
         return mesh(name)
 
     for region in REGIONS:
-        planet(region, mesh(f"or_planet_{region}_paint"), mesh(f"or_planet_{region}_glow"))
         scatter(region, mesh(f"or_bit_{region}_0_paint"), mesh(f"or_bit_{region}_1_paint"), mesh(f"or_bit_{region}_2_paint"))
 
     sites = {}
@@ -1599,7 +1488,7 @@ def main():
         region = (1 if area is None or area < 11 or area in (12, 14, 46) or 44000 < area < 45000
                   else 900 if area in (11, 15) else 3 if area < 100 else 4)
         paint, glow, move = Kit(), Kit(), Kit()
-        # The ground under a landmark reaches into the planet, which curves away from it.
+        # The ground under a landmark reaches a little into the land.
         paint.cyl(0, -0.75, 0, 3.05, 2.8, 0.77, PLINTH[region], 14)
         result = SITES[kind](paint, glow, move)
         meshes[f"or_site_{kind}_paint"] = paint
@@ -1620,7 +1509,7 @@ def main():
             glows = name.endswith(("_glow", "_beam")) or name in ("or_dragon_head_glow",)
             add(scene, shine if glows else lit, name, blender(shape))
 
-    # With the default bits, the corners of a planet move far enough to open gaps.
+    # With the default bits, corners that touch can move far enough apart to open gaps.
     bits = meshopt.EXP_FILTER_BITS
     meshopt.EXP_FILTER_BITS = 17
     weld(scene)
@@ -1633,7 +1522,7 @@ def main():
     layout = {
         "sites": sites,
         "areas": {str(area): kind for area, kind in AREAS.items()},
-        "planets": list(REGIONS),
+        "regions": list(REGIONS),
         "pivots": pivots,
     }
     with open(os.path.join(FOLDER, "orrery.json"), "w", encoding="utf-8", newline="\n") as handle:
