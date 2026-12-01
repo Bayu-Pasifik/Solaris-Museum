@@ -114,8 +114,9 @@
   transition: opacity 0.7s;
 }
 
-.lp-hero-art:has(.live2d[data-state='ready']) .lp-still {
-  opacity: 0;
+.lp-live {
+  position: absolute;
+  inset: 0;
 }
 
 .lp-hero-art .live2d {
@@ -125,8 +126,13 @@
   transition: opacity 0.7s;
 }
 
-.lp-hero-art .live2d[data-state='ready'] {
+/* The animated art takes the place of the still picture as soon as it plays. */
+.lp-live[data-state='ready'] .live2d {
   opacity: 1;
+}
+
+.lp-live[data-state='ready'] .lp-still {
+  opacity: 0;
 }
 
 /* On a wide screen the art moves aside, away from the name. */
@@ -136,7 +142,7 @@
   }
 }
 
-/* The still picture stands in, so there is nothing to announce. */
+/* The loading screen tells about the wait, so the player does not. */
 .lp-hero-art .notice {
   display: none;
 }
@@ -172,6 +178,73 @@
 .lp-role {
   margin: 4px 0 0;
   font: italic 800 clamp(18px, 2.4vw, 28px) / 1.3 var(--display);
+}
+
+/* The loading screen. A window opens in it as --hole grows. */
+
+.lp-intro-screen {
+  --hole: -90px;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  color: #fff;
+}
+
+.lp-intro-back,
+.lp-intro-flash,
+.lp-intro-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.lp-intro-back {
+  background:
+    radial-gradient(circle at 50% 42%, var(--el-deep), transparent 62%),
+    var(--text);
+  mask-image: radial-gradient(
+    circle at 50% 45%,
+    transparent var(--hole),
+    #000 calc(var(--hole) + 80px)
+  );
+}
+
+.lp-intro-flash {
+  background: radial-gradient(circle at 50% 45%, #fff, transparent 60%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* It has no words of its own when 3D is not available. */
+.lp-intro-scene .notice {
+  display: none;
+}
+
+.lp-intro-text {
+  position: absolute;
+  right: 0;
+  bottom: 7svh;
+  left: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.lp-intro-text b {
+  display: block;
+  font: italic 900 clamp(52px, 11svh, 110px) / 1.05 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-intro-text p {
+  margin: 0;
+  font: italic 800 clamp(17px, 2.8svh, 24px) / 1.3 var(--display);
+}
+
+.lp-intro-screen .lp-intro-skip {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  background: var(--page);
+  color: var(--text);
 }
 
 /* Element */
@@ -657,27 +730,27 @@
   }
 }
 
-.lp-shards[data-element='Spectro'] {
+.lp [data-element='Spectro'] {
   --shape: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
 
-.lp-shards[data-element='Glacio'] {
+.lp [data-element='Glacio'] {
   --shape: polygon(50% 0, 85% 28%, 78% 78%, 50% 100%, 22% 78%, 15% 28%);
 }
 
-.lp-shards[data-element='Fusion'] {
+.lp [data-element='Fusion'] {
   --shape: polygon(55% 0, 62% 28%, 88% 58%, 78% 90%, 50% 100%, 22% 90%, 14% 58%, 36% 32%, 44% 48%);
 }
 
-.lp-shards[data-element='Electro'] {
+.lp [data-element='Electro'] {
   --shape: polygon(60% 0, 18% 56%, 46% 56%, 32% 100%, 84% 40%, 54% 40%);
 }
 
-.lp-shards[data-element='Aero'] {
+.lp [data-element='Aero'] {
   --shape: polygon(0 66%, 28% 30%, 60% 18%, 100% 40%, 62% 38%, 32% 50%);
 }
 
-.lp-shards[data-element='Havoc'] {
+.lp [data-element='Havoc'] {
   --shape: polygon(50% 0, 64% 40%, 96% 62%, 56% 66%, 32% 100%, 30% 56%, 4% 28%, 40% 34%);
 }
 

@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { Link, useParams } from 'react-router'
 import { assetUrl, useCharacters, useJson, type Character } from '../lib/characters'
 import { themeOf, type ElementTheme } from '../lib/elements'
@@ -16,6 +24,7 @@ import VoicePanel from '../components/VoicePanel'
 import Art from '../components/landing/Art'
 import ChainDeck from '../components/landing/ChainDeck'
 import HeroArt from '../components/landing/HeroArt'
+import IntroLoader, { type ArtLoad } from '../components/landing/IntroLoader'
 import ShowStage from '../components/landing/ShowStage'
 import { stepsOf } from '../components/landing/steps'
 import { useDeck } from '../components/landing/useDeck'
@@ -116,10 +125,13 @@ type DeckProps = {
   profile: Profile | null
   others: Character[]
   theme: ElementTheme
+  /** The loading screen still covers the page. */
+  held: boolean
+  load: RefObject<ArtLoad>
 }
 
 /** The slides. It mounts only when its data is there, so the set of slides does not change. */
-function Deck({ character, profile, others, theme }: DeckProps) {
+function Deck({ character, profile, others, theme, held, load }: DeckProps) {
   const page = useRef<HTMLDivElement>(null)
   // A visitor who asks for reduced motion reads an ordinary page.
   const [paged] = useState(() => window.matchMedia(MOTION).matches)
@@ -147,6 +159,7 @@ function Deck({ character, profile, others, theme }: DeckProps) {
     page,
     stops.map((stop) => stop.slide),
     paged,
+    held,
   )
   const first = stops.findIndex((stop) => stop.slide === 'show')
   const here = stops[at].slide
@@ -158,7 +171,7 @@ function Deck({ character, profile, others, theme }: DeckProps) {
   return (
     <div ref={page} className={paged ? 'lp-pages is-paged' : 'lp-pages'}>
       <section className="lp-slide lp-hero" data-slide="hero">
-        <HeroArt character={character} play={paged && visible.includes('hero')} />
+        <HeroArt character={character} play={paged && visible.includes('hero')} load={load} />
         <div className="lp-title">
           <h1 lang="en">{character.name}</h1>
           <p className="lp-stars" aria-label={`${character.rarity} stars`}>
@@ -289,6 +302,13 @@ function Page({ character, others }: { character: Character; others: Character[]
   const theme = themeOf(character.element)
   useEffect(() => tint(theme), [theme])
   useEffect(() => window.scrollTo(0, 0), [])
+  // The loading screen comes only before animated art, and not with reduced motion.
+  const [intro, setIntro] = useState<'loading' | 'opening' | 'done'>(() =>
+    character.l2d && window.matchMedia(MOTION).matches ? 'loading' : 'done',
+  )
+  const load = useRef<ArtLoad>({ progress: 0, settled: false })
+  const reveal = useCallback(() => setIntro('opening'), [])
+  const finish = useCallback(() => setIntro('done'), [])
 
   return (
     <main
@@ -317,6 +337,18 @@ function Page({ character, others }: { character: Character; others: Character[]
           profile={state.status === 'ready' ? state.data : null}
           others={others}
           theme={theme}
+          held={intro === 'loading'}
+          load={load}
+        />
+      )}
+
+      {intro !== 'done' && (
+        <IntroLoader
+          character={character}
+          theme={theme}
+          load={load}
+          onReveal={reveal}
+          onDone={finish}
         />
       )}
     </main>

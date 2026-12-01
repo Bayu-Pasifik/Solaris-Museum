@@ -94,6 +94,21 @@ do not take their movement from them. A limb that a clip pulls metres away keeps
 position, and the body stays near the podium and above the floor in clips that fly across the
 map.
 
+## The profile page
+
+`/resonator/<id>/profile` tells about one Resonator, one screen at a time, with a different
+transition into each screen. It needs nothing beyond what `add-character.mjs` writes, and it
+leaves out the screens that a character has no data for. With reduced motion it is an ordinary
+scrolling page.
+
+Before animated splash art plays, a loading screen puts a broken crystal of the element
+together as the files arrive. The crystals are in `src/assets/loader/`, one per element. To
+change them, edit `scripts/build-loader.py` and run it:
+
+```bash
+blender --background --factory-startup --python scripts/build-loader.py
+```
+
 ## Add weapons
 
 ```bash

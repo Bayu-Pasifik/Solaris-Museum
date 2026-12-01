@@ -23,9 +23,15 @@ function canScroll(target: EventTarget | null, page: Element, direction: number)
 /**
  * A page that is shown one screen at a time. A stop is one place to be; several stops in a
  * row can belong to the same slide, which then changes within itself. Without "paged" the
- * slides follow one another in an ordinary page.
+ * slides follow one another in an ordinary page. While "held", a loading screen lies over
+ * the page: the opening waits, and nothing moves.
  */
-export function useDeck(page: RefObject<HTMLElement | null>, stops: string[], paged: boolean) {
+export function useDeck(
+  page: RefObject<HTMLElement | null>,
+  stops: string[],
+  paged: boolean,
+  held: boolean,
+) {
   const [at, setAt] = useState(0)
   /** The slides that are on the screen: two during a transition, else one. */
   const [visible, setVisible] = useState([stops[0]])
@@ -34,6 +40,9 @@ export function useDeck(page: RefObject<HTMLElement | null>, stops: string[], pa
   const running = useRef<gsap.Context>(null)
   const list = useRef(stops)
   list.current = stops
+  const waiting = useRef(held)
+  waiting.current = held
+  const opening = useRef<gsap.core.Timeline>(null)
 
   /** Shows these slides; only the one that is arrived at can be used. */
   const stage = useCallback(
@@ -52,7 +61,7 @@ export function useDeck(page: RefObject<HTMLElement | null>, stops: string[], pa
     (next: number) => {
       const from = list.current[current.current]
       const to = list.current[next]
-      if (busy.current || to === undefined || next === current.current) return
+      if (waiting.current || busy.current || to === undefined || next === current.current) return
       const forward = next > current.current
       current.current = next
       const slideOf = (id: string) =>
@@ -105,15 +114,20 @@ export function useDeck(page: RefObject<HTMLElement | null>, stops: string[], pa
     if (!paged) return
     const first = list.current[0]
     stage([first], first)
-    const opening = gsap.context(() => {
-      openHero(page.current!.querySelector(`[data-slide="${first}"]`)!)
+    const context = gsap.context(() => {
+      const hero = page.current!.querySelector(`[data-slide="${first}"]`)!
+      opening.current = openHero(hero).pause()
     }, page.current!)
     return () => {
-      opening.revert()
+      context.revert()
       running.current?.revert()
       busy.current = false
     }
   }, [page, paged, stage])
+
+  useEffect(() => {
+    if (!held) opening.current?.play()
+  }, [held, paged])
 
   useEffect(() => {
     if (!paged) return

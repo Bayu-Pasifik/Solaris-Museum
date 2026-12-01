@@ -3,10 +3,21 @@ import { SpinePlayer } from '@esotericsoftware/spine-player'
 import '@esotericsoftware/spine-player/dist/spine-player.css'
 import { assetUrl, type Live2d } from '../lib/characters'
 
+export type Live2dState = 'loading' | 'ready' | 'failed'
+
+type Props = {
+  art: Live2d
+  label: string
+  /** Told when the art starts to play, or fails to. */
+  onState?: (state: Live2dState) => void
+}
+
 /** The animated splash art. Render it with the character id as key. */
-export default function Live2dArt({ art, label }: { art: Live2d; label: string }) {
+export default function Live2dArt({ art, label, onState }: Props) {
   const host = useRef<HTMLDivElement>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [state, setState] = useState<Live2dState>('loading')
+
+  useEffect(() => onState?.(state), [state, onState])
 
   useEffect(() => {
     if (!host.current) return
@@ -46,7 +57,13 @@ export default function Live2dArt({ art, label }: { art: Live2d; label: string }
 
     return () => {
       const canvas = box.querySelector('canvas')
-      player.dispose()
+      // A player whose files did not load is only half built, and throws while it is
+      // disposed of. That error would take the whole page down.
+      try {
+        player.dispose()
+      } catch (error) {
+        console.warn(error)
+      }
       // Browsers allow only a few WebGL contexts, so this one is given back at once.
       canvas?.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext()
       box.remove()
