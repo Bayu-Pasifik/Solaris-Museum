@@ -74,6 +74,10 @@ only downloads that art. The hall plays it with the
 [Spine Runtimes](http://esotericsoftware.com/spine-runtimes-license), whose license asks for
 a Spine Editor license when you add them to your own software.
 
+A character that is not released yet is only in the beta data of encore.moe
+(`https://api-v2.encore.moe/api/en/character?v=Beta`). Add `--beta` before the id to import
+it, and run the import again without `--beta` after the release.
+
 The arguments are character ids from `https://api-v2.encore.moe/api/en/character`. The script
 downloads the model, the animations (poses, attacks and, where available, walking and
 running) and the textures into `assets-raw/`, converts them with Blender, writes

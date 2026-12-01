@@ -8,7 +8,7 @@ __pycache__/
 .env*
 *.local
 
-# Game assets and data (owned by Kuro Games, never commit)
+# Game assets and data
 assets-raw/
 work/
 tools/

@@ -12,7 +12,8 @@
 // the profile and its pictures, and leaves the splash art and the face picture alone. With
 // --skins it only converts the alternate outfits of characters that are listed already, with
 // --models all their models again, and with --l2d it only downloads their animated art into
-// public/art/l2d/.
+// public/art/l2d/. With --beta it reads the beta data of encore.moe, which has characters
+// before their release; run it again without --beta after the release.
 // Needs Node 22.15+ (zstd), the UEFormat addon source in tools/ueformat/src,
 // and Blender on PATH or in the BLENDER environment variable.
 
@@ -180,7 +181,7 @@ async function addLive2d(data, slug) {
 }
 
 async function add(id) {
-  const data = (await get(`${API}character/${id}`)).json()
+  const data = (await get(`${API}character/${id}${beta ? '?v=Beta' : ''}`)).json()
   const name = data.Name.Content
   // The first outfit is the one that the character starts with.
   const [skin, ...others] = data.Model3D?.filter((item) => item.Kind === 'skin') ?? []
@@ -256,9 +257,10 @@ const profileOnly = process.argv.includes('--profile')
 const outfitsOnly = process.argv.includes('--skins')
 const live2dOnly = process.argv.includes('--l2d')
 const modelsOnly = process.argv.includes('--models')
+const beta = process.argv.includes('--beta')
 const ids = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))
 if (ids.length === 0) {
-  console.error('Usage: node scripts/add-character.mjs [--no-model | --profile | --skins | --models | --l2d] <character id> [...]')
+  console.error('Usage: node scripts/add-character.mjs [--beta] [--no-model | --profile | --skins | --models | --l2d] <character id> [...]')
   process.exit(1)
 }
 

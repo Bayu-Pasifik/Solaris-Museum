@@ -30,10 +30,12 @@ export type Roam = Spot & {
 
 /** These Resonators have no walking clip, so they cannot be walked with. */
 const NO_WALK = new Set([
+  'anna',
   'chisa',
   'chixia',
   'danjin',
   'hiyuki',
+  'lucielle',
   'mortefi',
   'taoqi',
   'youhu',
