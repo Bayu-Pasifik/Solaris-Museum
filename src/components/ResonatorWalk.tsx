@@ -62,6 +62,9 @@ export default function ResonatorWalk({ characters, currentId, walk }: Props) {
               · {'★'.repeat(current.rarity)}
             </small>
             <p>
+              <Link to={`/resonator/${current.id}/profile`} className="button">
+                Open profile page
+              </Link>{' '}
               <Link to={`/resonator/${current.id}?stage`} className="button">
                 View on stage
               </Link>

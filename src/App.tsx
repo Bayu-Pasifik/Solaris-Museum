@@ -5,6 +5,7 @@ import { setRoom } from './lib/ambience'
 
 const Lobby = lazy(() => import('./pages/Lobby'))
 const ResonatorHall = lazy(() => import('./pages/ResonatorHall'))
+const ResonatorProfile = lazy(() => import('./pages/ResonatorProfile'))
 const Library = lazy(() => import('./pages/Library'))
 const Armory = lazy(() => import('./pages/Armory'))
 const Gallery = lazy(() => import('./pages/Gallery'))
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/" element={<Lobby />} />
           <Route path="/resonator" element={<ResonatorHall />} />
           <Route path="/resonator/:id" element={<ResonatorHall />} />
+          <Route path="/resonator/:id/profile" element={<ResonatorProfile />} />
           <Route path="/library" element={<Library />} />
           <Route path="/library/:id" element={<Library />} />
           <Route path="/glossary" element={<Glossary />} />

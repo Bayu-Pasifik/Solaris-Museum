@@ -1,0 +1,827 @@
+/* The page of one Resonator, one screen at a time. The element of the character colors it.
+   The transitions are in components/landing/transitions.ts. Without "is-paged" (reduced
+   motion) the slides are an ordinary page. */
+
+.lp-nav {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lp-nav .pill {
+  background: var(--page);
+}
+
+/* Slides */
+
+.lp-pages.is-paged {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--page);
+  isolation: isolate;
+  /* A swipe turns the page. Areas that scroll ask for their own touch scrolling. */
+  touch-action: none;
+}
+
+.lp-slide {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--page);
+}
+
+.is-paged .lp-slide {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  visibility: hidden;
+}
+
+.is-paged .lp-slide[data-on] {
+  visibility: visible;
+}
+
+.lp-fit {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 72px max(56px, calc(50% - 540px)) 64px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.is-paged [data-scroll] {
+  touch-action: pan-y;
+}
+
+/* What scrolls ends above the button to the next slide, so that nothing runs under it. */
+.is-paged .lp-fit {
+  margin-bottom: 52px;
+  padding-bottom: 12px;
+}
+
+/* Centered when it fits, and from the top when it does not. */
+.lp-body {
+  width: 100%;
+  margin-block: auto;
+}
+
+.lp-slide h2 {
+  margin: 0 0 clamp(16px, 4svh, 36px);
+  padding-right: 0.12em;
+  font: italic 900 clamp(30px, min(5.4vw, 8svh), 64px) / 1.15 var(--display);
+}
+
+.lp-pale {
+  background: var(--el-pale);
+}
+
+.lp-ink {
+  background: var(--text);
+  color: #fff;
+}
+
+/* Opening */
+
+.lp-hero {
+  justify-content: flex-end;
+  isolation: isolate;
+  background: linear-gradient(165deg, var(--el-deep), var(--el-accent) 55%, var(--el-pale));
+}
+
+.lp-hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.lp-still {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  width: min(60vw, 66svh);
+  height: 92%;
+  object-fit: contain;
+  object-position: bottom;
+  transition: opacity 0.7s;
+}
+
+.lp-hero-art:has(.live2d[data-state='ready']) .lp-still {
+  opacity: 0;
+}
+
+.lp-hero-art .live2d {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.lp-hero-art .live2d[data-state='ready'] {
+  opacity: 1;
+}
+
+/* On a wide screen the art moves aside, away from the name. */
+@media (min-aspect-ratio: 5/4) {
+  .lp-hero-art .live2d {
+    left: 22%;
+  }
+}
+
+/* The still picture stands in, so there is nothing to announce. */
+.lp-hero-art .notice {
+  display: none;
+}
+
+/* A shade behind the name, which animated art would otherwise swallow. */
+.lp-hero-art.is-live::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top right, #0009, #0000 48%);
+  content: '';
+}
+
+.lp-title {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0 5vw 9svh;
+  color: #fff;
+  text-shadow: 0 2px 18px #0005;
+}
+
+.lp h1 {
+  /* Room for the slant of the letters, which the reveal would otherwise cut off. */
+  padding-right: 0.12em;
+  font: italic 900 clamp(54px, 12vw, 168px) / 1.05 var(--display);
+  overflow-wrap: anywhere;
+}
+
+.lp-stars {
+  margin: 10px 0 0;
+  font-size: clamp(22px, 2.6vw, 32px);
+}
+
+.lp-role {
+  margin: 4px 0 0;
+  font: italic 800 clamp(18px, 2.4vw, 28px) / 1.3 var(--display);
+}
+
+/* Element */
+
+.lp-gate {
+  align-items: center;
+  justify-content: center;
+  background: var(--el-deep);
+}
+
+.lp-element {
+  margin: 0;
+  color: #fff;
+  font: italic 900 17vw / 1 var(--display);
+}
+
+/* Profile */
+
+.lp-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.lp-profile h2 {
+  color: var(--el-deep);
+}
+
+.lp-lead {
+  max-width: 54ch;
+  margin: 0;
+  font-size: clamp(16px, min(2vw, 2.9svh), 23px);
+  line-height: 1.6;
+}
+
+.lp-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+  margin: clamp(16px, 4svh, 36px) 0 0;
+}
+
+.lp-facts dt {
+  color: var(--mute);
+  font-weight: 700;
+}
+
+.lp-facts dd {
+  margin: 4px 0 0;
+  font: italic 800 19px / 1.4 var(--display);
+}
+
+.lp-portrait-frame {
+  height: min(50svh, 540px);
+  border-radius: 24px;
+  background: linear-gradient(var(--el-accent), var(--el-pale));
+}
+
+.lp-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.lp-counts,
+.lp-keepsakes,
+.lp-chain,
+.lp-outro ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: clamp(16px, 4svh, 40px);
+}
+
+.lp-counts li {
+  display: flex;
+  flex-direction: column;
+  padding-top: 10px;
+  border-top: 4px solid var(--el-accent);
+  font-weight: 700;
+}
+
+.lp-counts b {
+  font: italic 900 clamp(32px, min(5vw, 7svh), 64px) / 1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Story */
+
+.lp-stories {
+  display: grid;
+  gap: 12px;
+}
+
+.lp-stories details {
+  border-radius: 14px;
+  background: var(--page);
+  color: var(--text);
+}
+
+.lp summary {
+  padding: clamp(9px, 1.8svh, 14px) 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lp details .prose {
+  padding: 0 18px 18px;
+}
+
+/* The show: the model, the words about its move, and the steps */
+
+.lp-show {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1.4fr) minmax(0, 1fr);
+  column-gap: 24px;
+  height: 100svh;
+  padding: 60px max(56px, calc(50% - 620px)) 70px;
+  isolation: isolate;
+  background: var(--el-deep);
+  color: #fff;
+  transition: background-color 0.5s;
+}
+
+.is-paged .lp-show {
+  height: auto;
+}
+
+.lp-show[data-kind='burst'] {
+  background: var(--text);
+}
+
+.lp-word {
+  position: absolute;
+  top: 12%;
+  left: 3%;
+  z-index: -1;
+  margin: 0;
+  color: var(--el-accent);
+  font: italic 900 clamp(90px, 19vw, 300px) / 1 var(--display);
+  white-space: nowrap;
+  opacity: 0.4;
+}
+
+.lp-viewport {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* A swipe up or down turns the page; sideways turns the model. */
+.is-paged .lp-viewport canvas {
+  touch-action: none !important;
+}
+
+.lp-viewport canvas {
+  touch-action: pan-y !important;
+}
+
+.lp-loading {
+  position: absolute;
+  top: 45%;
+  right: 0;
+  left: 0;
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lp-info {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-self: center;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.lp-info > * {
+  flex: none;
+  margin: 0;
+}
+
+.lp-info h3 {
+  padding-right: 0.12em;
+  font: italic 900 clamp(26px, 3.6vw, 48px) / 1.15 var(--display);
+}
+
+.lp-info > p {
+  max-width: 48ch;
+  font-size: 17px;
+}
+
+.lp-kind {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 800;
+}
+
+.lp-kind img {
+  width: 44px;
+  height: 44px;
+}
+
+.lp-info details {
+  border-radius: 14px;
+  background: var(--page);
+  color: var(--text);
+}
+
+.lp-info summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.lp-info summary img {
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--el-deep);
+}
+
+.lp-info small {
+  display: block;
+  color: var(--mute);
+}
+
+.lp-info .button {
+  color: var(--text);
+}
+
+.lp-steps {
+  position: relative;
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 4px solid #ffffff40;
+}
+
+.lp-steps button {
+  flex: 1;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: #ffffffa6;
+  font: italic 800 clamp(14px, 1.6vw, 19px) / 1.3 var(--display);
+  cursor: pointer;
+}
+
+.lp-steps button[aria-pressed='true'] {
+  color: #fff;
+}
+
+.lp-progress {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: #fff;
+  transform-origin: left;
+  transition: transform 0.5s;
+}
+
+.lp-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Resonance Chain */
+
+.lp-chain {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 2.4svh, 24px);
+  perspective: 1200px;
+}
+
+.lp-chain li {
+  display: grid;
+  height: clamp(120px, 28svh, 300px);
+}
+
+.lp-card {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-card[aria-pressed='true'] {
+  transform: rotateY(180deg);
+}
+
+.lp-front,
+.lp-back {
+  display: flex;
+  grid-area: 1 / 1;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 14px;
+  overflow: hidden;
+  border-radius: 20px;
+  backface-visibility: hidden;
+}
+
+.lp-front {
+  background: var(--el-deep);
+  color: #fff;
+}
+
+.lp-front img {
+  width: clamp(44px, 10svh, 96px);
+  height: clamp(44px, 10svh, 96px);
+  object-fit: contain;
+}
+
+.lp-front b {
+  font: italic 800 clamp(14px, 2.4svh, 20px) / 1.25 var(--display);
+}
+
+.lp-back {
+  display: block;
+  overflow-y: auto;
+  background: var(--page);
+  color: var(--text);
+  text-align: left;
+  white-space: pre-line;
+  transform: rotateY(180deg);
+}
+
+/* Voices */
+
+.lp-voices {
+  background: var(--el-deep);
+  color: #fff;
+}
+
+.lp-hear {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.lp-quote {
+  margin: 0;
+  font: italic 800 clamp(20px, min(2.8vw, 4.4svh), 36px) / 1.4 var(--display);
+}
+
+.lp-panel {
+  padding-bottom: 16px;
+  border-radius: 20px;
+  background: var(--page);
+  color: var(--text);
+}
+
+.lp-panel .lines {
+  max-height: 38svh;
+  overscroll-behavior: contain;
+}
+
+/* Keepsakes */
+
+.lp-keepsakes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 22px;
+}
+
+.lp-keepsakes li {
+  max-height: 62svh;
+  padding: 22px;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--page);
+}
+
+.lp-keepsakes img {
+  width: clamp(70px, 14svh, 130px);
+  height: clamp(70px, 14svh, 130px);
+  object-fit: contain;
+}
+
+/* The way on */
+
+.lp-outro {
+  text-align: center;
+}
+
+.lp-outro ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: clamp(20px, 5svh, 48px);
+}
+
+.lp-outro li a {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  width: 96px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.lp-outro .avatar {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--el-pale);
+  font-style: normal;
+  transition: transform 0.3s var(--spring);
+}
+
+.lp-outro a:hover .avatar {
+  transform: scale(1.1);
+}
+
+.lp-outro .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Shapes of the element that cover the screen for a moment. Their size is 0 until then. */
+
+.lp-shards {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  grid-template: repeat(4, 1fr) / repeat(6, 1fr);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lp-shards i {
+  background: var(--el-accent);
+  clip-path: var(--shape);
+  transform: scale(0);
+}
+
+.lp-shards i:nth-child(odd) {
+  background: var(--el-pale);
+}
+
+/* Fewer columns on a tall screen, so the shapes keep their form. */
+@media (max-aspect-ratio: 1/1) {
+  .lp-shards {
+    grid-template: repeat(6, 1fr) / repeat(4, 1fr);
+  }
+}
+
+.lp-shards[data-element='Spectro'] {
+  --shape: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.lp-shards[data-element='Glacio'] {
+  --shape: polygon(50% 0, 85% 28%, 78% 78%, 50% 100%, 22% 78%, 15% 28%);
+}
+
+.lp-shards[data-element='Fusion'] {
+  --shape: polygon(55% 0, 62% 28%, 88% 58%, 78% 90%, 50% 100%, 22% 90%, 14% 58%, 36% 32%, 44% 48%);
+}
+
+.lp-shards[data-element='Electro'] {
+  --shape: polygon(60% 0, 18% 56%, 46% 56%, 32% 100%, 84% 40%, 54% 40%);
+}
+
+.lp-shards[data-element='Aero'] {
+  --shape: polygon(0 66%, 28% 30%, 60% 18%, 100% 40%, 62% 38%, 32% 50%);
+}
+
+.lp-shards[data-element='Havoc'] {
+  --shape: polygon(50% 0, 64% 40%, 96% 62%, 56% 66%, 32% 100%, 30% 56%, 4% 28%, 40% 34%);
+}
+
+/* The dots at the side and the way to the next slide */
+
+.lp-dots {
+  position: fixed;
+  top: 50%;
+  right: 8px;
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 5px;
+  border-radius: 999px;
+  background: #ffffffd9;
+  translate: 0 -50%;
+}
+
+.lp-dots button {
+  position: relative;
+  width: 18px;
+  height: min(22px, 4.6svh);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.lp-dots button::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  content: '';
+  translate: -50% -50%;
+  transition:
+    height 0.3s,
+    background-color 0.3s;
+}
+
+.lp-dots button[aria-current]::before {
+  height: min(20px, 4svh);
+  background: var(--text);
+}
+
+/* The name of a dot shows beside it. */
+.lp-dots span {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 12px);
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--text);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: 0 -50%;
+  visibility: hidden;
+}
+
+.lp-dots button:hover span,
+.lp-dots button:focus-visible span {
+  visibility: visible;
+}
+
+.lp .lp-next {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  z-index: 18;
+  background: var(--page);
+  translate: -50% 0;
+}
+
+/* Narrow screens */
+
+@media (max-width: 760px) {
+  .lp-fit {
+    padding: 64px 34px 60px 16px;
+  }
+
+  .lp-intro,
+  .lp-hear {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .lp-portrait-frame {
+    order: -1;
+    height: 24svh;
+  }
+
+  .lp-counts {
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .lp-chain {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lp-chain li {
+    height: clamp(110px, 21svh, 220px);
+  }
+
+  .lp-back {
+    padding: 10px;
+    font-size: 13px;
+  }
+
+  .lp-panel .lines {
+    max-height: 26svh;
+  }
+
+  .lp-keepsakes li {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .lp-show {
+    grid-template: minmax(0, 1.2fr) minmax(0, 1fr) auto / minmax(0, 1fr);
+    row-gap: 10px;
+    padding: 56px 34px 60px 16px;
+  }
+
+  .lp-info {
+    align-self: start;
+  }
+
+  .lp-dots {
+    right: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-card,
+  .lp-outro .avatar,
+  .lp-progress,
+  .lp-show {
+    transition: none;
+  }
+}

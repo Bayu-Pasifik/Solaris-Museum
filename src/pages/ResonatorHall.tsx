@@ -309,6 +309,9 @@ export default function ResonatorHall() {
                   </button>
                 ))}
               </div>
+              <Link to={`/resonator/${current.id}/profile`} className="pill">
+                Profile page
+              </Link>
               <button
                 type="button"
                 className="pill"
