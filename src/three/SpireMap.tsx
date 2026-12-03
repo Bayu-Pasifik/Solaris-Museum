@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   Color,
   DoubleSide,
@@ -127,7 +128,8 @@ function Stands({
 /** The road, the instruments around it and the stands, as scripts/build-spire.py models them. */
 export default function SpireMap({ stands, voices }: { stands: Stand[]; voices: Voice[] }) {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(spireUrl, false, true)
+  const { nodes, scene } = useGLTF(spireUrl, false, true)
+  useShared(spireUrl, scene)
 
   // The file has no normals; flat shading takes them from the faces.
   const paint = useMemo(

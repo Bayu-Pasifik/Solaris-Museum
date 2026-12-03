@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   Color,
   DoubleSide,
@@ -28,7 +29,8 @@ const hash = (seed: number) => {
 /** The meshes of the file, each with the material that the end of its name asks for. */
 export function useSatchelParts() {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(satchelUrl, false, true)
+  const { nodes, scene } = useGLTF(satchelUrl, false, true)
+  useShared(satchelUrl, scene)
 
   const kit = useMemo(() => {
     const painted = { vertexColors: true, side: DoubleSide }

@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, type ComponentRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   Euler,
   Matrix4,
@@ -71,6 +72,7 @@ function Copies({ mesh, places }: { mesh: Mesh; places: Places3[] }) {
 /** The island itself and everything that stands on and around it. */
 function Island() {
   const { scene } = useGLTF(islandUrl, false, true)
+  useShared(islandUrl, scene)
   const things = useMemo(
     () =>
       Object.entries(LAYOUT.props as unknown as Record<string, Places3[]>).flatMap(

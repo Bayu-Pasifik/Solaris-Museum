@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import type { Group } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
@@ -12,6 +13,7 @@ export default function WeaponModel({ url, onReady }: { url: string; onReady: ()
   const root = useRef<Group>(null)
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
   const { scene } = useGLTF(url, false, true)
+  useShared(url, scene)
   // A loaded model can stand in one place only, and the Armory can show a weapon twice: in the
   // hall and in the report.
   const model = useMemo(() => clone(scene), [scene])

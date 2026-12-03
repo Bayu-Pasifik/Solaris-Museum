@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   BoxGeometry,
   Color,
@@ -211,7 +212,8 @@ function Porters({ body, canvas, legs, salon }: { body: Mesh; canvas: Mesh; legs
 /** The ribbon, the things around it and the easels, as scripts/build-mobius.py models them. */
 export default function MobiusMap({ salon, items }: { salon: Salon; items: Show[] }) {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(mobiusUrl, false, true)
+  const { nodes, scene } = useGLTF(mobiusUrl, false, true)
+  useShared(mobiusUrl, scene)
 
   const materials = useMemo(() => {
     const basic = { vertexColors: true, side: DoubleSide }

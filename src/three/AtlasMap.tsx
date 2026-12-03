@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -72,7 +73,8 @@ function dice(seed: number) {
 /** The meshes of the file, each with the material that the end of its name asks for. */
 export function useAtlasParts(): Parts {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(orreryUrl, false, true)
+  const { nodes, scene } = useGLTF(orreryUrl, false, true)
+  useShared(orreryUrl, scene)
 
   const materials = useMemo(() => {
     const painted = { vertexColors: true, side: DoubleSide }

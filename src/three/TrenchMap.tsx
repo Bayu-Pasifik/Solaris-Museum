@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   AdditiveBlending,
   BackSide,
@@ -74,7 +75,8 @@ function water(material: Material, uniforms: object, sway: boolean) {
 /** The meshes of the file, each with the material that the end of its name asks for. */
 export function useTrenchParts(kind: DocumentKind): Parts {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(trenchUrl, false, true)
+  const { nodes, scene } = useGLTF(trenchUrl, false, true)
+  useShared(trenchUrl, scene)
 
   const kit = useMemo(() => {
     const uniforms = { uTime: { value: 0 }, uRipple: { value: 0 } }

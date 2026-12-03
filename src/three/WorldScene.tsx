@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { CameraControls, CameraControlsImpl, Outlines, useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import { BackSide, DoubleSide, MathUtils, Mesh, MeshToonMaterial, PerspectiveCamera, Vector3, type Group } from 'three'
 import { regionColors, type Region } from '../lib/map'
 import islandsUrl from '../assets/map/islands.glb?url'
@@ -181,7 +182,8 @@ export default function WorldScene({
   onArea,
 }: Props) {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(islandsUrl, false, true)
+  const { nodes, scene } = useGLTF(islandsUrl, false, true)
+  useShared(islandsUrl, scene)
   const screen = useThree((state) => state.size)
   // The part of the screen that nothing covers.
   const width = Math.max(screen.width - insets.right, 1)

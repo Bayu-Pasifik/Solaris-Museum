@@ -23,7 +23,7 @@ const HEIGHTS: [number, string][] = [
   [1, '#b9b4f7'],
 ]
 /** How many doors away a guard is still shown. */
-const REACH = 2
+const REACH = 1
 
 type RigProps = {
   walk: RefObject<Walk>

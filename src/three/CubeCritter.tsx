@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useAnimations, useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import { LoopOnce, LoopRepeat, MathUtils, MeshBasicMaterial, type Group, type Mesh } from 'three'
 import { playPop } from '../lib/ambience'
 import { assetUrl } from '../lib/characters'
@@ -93,7 +94,9 @@ export default function CubeCritter({ cube, at, places, visitor, picked, onPick 
   const model = useRef<Group>(null)
   const shadow = useRef<Mesh>(null)
   const sign = useRef<Group>(null)
-  const { scene, animations } = useGLTF(assetUrl(cube.model), false, true)
+  const modelUrl = assetUrl(cube.model)
+  const { scene, animations } = useGLTF(modelUrl, false, true)
+  useShared(modelUrl, scene)
   const { actions } = useAnimations(animations, model)
   const [greeting, setGreeting] = useState(false)
   /** Every cube keeps its own pace, so they do not hop in step. */

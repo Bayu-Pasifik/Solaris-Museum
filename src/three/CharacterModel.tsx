@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef } from 'react'
 import { useAnimations, useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import { LoopOnce, LoopRepeat, type AnimationAction, type Group } from 'three'
 import HeldWeapon from './HeldWeapon'
 
@@ -29,6 +30,7 @@ export default function CharacterModel({
   const root = useRef<Group>(null)
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
   const { scene, animations } = useGLTF(url, false, true)
+  useShared(url, scene)
   const { actions, mixer } = useAnimations(animations, root)
 
   useEffect(() => {

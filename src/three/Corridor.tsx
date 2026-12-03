@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import { DoubleSide, Mesh, MeshToonMaterial } from 'three'
 import { BAY } from '../lib/corridor'
 import corridorUrl from '../assets/lobby/corridor.glb?url'
@@ -11,7 +12,8 @@ const AFTER = 2
 /** A corridor of "bays", made by scripts/build-lobby.py, with a carpet of the given color. */
 export default function Corridor({ bays, carpet }: { bays: number; carpet: string }) {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(corridorUrl, false, true)
+  const { nodes, scene } = useGLTF(corridorUrl, false, true)
+  useShared(corridorUrl, scene)
   const paint = useMemo(() => new MeshToonMaterial({ vertexColors: true, side: DoubleSide }), [])
   const cloth = useMemo(() => new MeshToonMaterial({ vertexColors: true, side: DoubleSide }), [])
   useEffect(() => () => paint.dispose(), [paint])

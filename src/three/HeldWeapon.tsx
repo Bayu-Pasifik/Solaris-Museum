@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import type { Object3D } from 'three'
 
 // The bones that the animations of every character move for the weapon.
@@ -32,6 +33,7 @@ type Props = {
 /** Puts a weapon into the hands of a character for as long as it is rendered. */
 export default function HeldWeapon({ body, url, type }: Props) {
   const { scene } = useGLTF(url, false, true)
+  useShared(url, scene)
 
   useEffect(() => {
     const added = placement(scene.children, type).map(([part, bone]) => {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   BackSide,
   BufferAttribute,
@@ -39,7 +40,8 @@ function risen(open: number, order: number, step: number) {
 /** The meshes of the file by name, with the materials of this page. */
 function useParts() {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(popupUrl, false, true)
+  const { nodes, scene } = useGLTF(popupUrl, false, true)
+  useShared(popupUrl, scene)
   const materials = useMemo(() => {
     const basic = { vertexColors: true, side: DoubleSide }
     return {

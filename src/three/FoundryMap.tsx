@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   AdditiveBlending,
   Color,
@@ -33,7 +34,8 @@ type Triple = [number, number, number]
 /** The meshes of the foundry, painted for the page. */
 function useParts(): Parts {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(foundryUrl, false, true)
+  const { nodes, scene } = useGLTF(foundryUrl, false, true)
+  useShared(foundryUrl, scene)
 
   // The file has no normals; flat shading takes them from the faces.
   const paint = useMemo(

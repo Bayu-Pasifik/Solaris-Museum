@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   BackSide,
   BufferGeometry,
@@ -38,7 +39,8 @@ const hash = (seed: number) => mod(Math.sin(seed * 91.7 + 13.1) * 43758.5453, 1)
 /** The meshes of the file, each with the material that the end of its name asks for. */
 export function useExchangeParts() {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(exchangeUrl, false, true)
+  const { nodes, scene } = useGLTF(exchangeUrl, false, true)
+  useShared(exchangeUrl, scene)
 
   const kit = useMemo(() => {
     const painted = { vertexColors: true, side: DoubleSide }

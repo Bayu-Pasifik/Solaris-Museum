@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CameraControls, CameraControlsImpl, useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import { MathUtils, Mesh, MeshStandardMaterial, PerspectiveCamera, Texture, type Group } from 'three'
 import { assetUrl } from '../lib/characters'
 import type { MonsterModel } from '../lib/bestiary'
@@ -34,6 +35,7 @@ export function fit(
 /** Frees the memory of the graphics card when the visitor moves to another model. */
 function useRelease(url: string) {
   const { scene } = useGLTF(url, false, true)
+  useShared(url, scene)
   useEffect(
     () => () => {
       scene.traverse((object) => {

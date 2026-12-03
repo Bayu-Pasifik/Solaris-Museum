@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import { DoubleSide, MathUtils, Mesh, MeshToonMaterial, PerspectiveCamera, type Group } from 'three'
 import { hang, type Choosable, type Piece } from '../lib/exhibits'
 import type { Insets } from '../lib/insets'
@@ -54,7 +55,8 @@ export default function GalleryScene({
   onPick,
 }: Props) {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(hallUrl, false, true)
+  const { nodes, scene } = useGLTF(hallUrl, false, true)
+  useShared(hallUrl, scene)
   const screen = useThree((state) => state.size)
   // The part of the screen that nothing covers.
   const width = Math.max(screen.width - insets.right, 1)

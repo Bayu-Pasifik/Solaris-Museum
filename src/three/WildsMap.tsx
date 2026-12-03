@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import { DoubleSide, Mesh, MeshBasicMaterial, MeshToonMaterial, type Group } from 'three'
 import wildsUrl from '../assets/bestiary/wilds.glb?url'
 import { SPINS } from '../lib/wilds'
@@ -40,7 +41,8 @@ function Part({ mesh }: { mesh: Mesh }) {
 /** The ground and everything that grows on it, as scripts/build-wilds.py models it. */
 export default function WildsMap() {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(wildsUrl, false, true)
+  const { nodes, scene } = useGLTF(wildsUrl, false, true)
+  useShared(wildsUrl, scene)
 
   const paint = useMemo(() => new MeshToonMaterial({ vertexColors: true, side: DoubleSide }), [])
   // What shines by itself needs no light.

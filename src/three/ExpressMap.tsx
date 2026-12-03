@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
+import { useShared } from './shared'
 import {
   Color,
   DoubleSide,
@@ -33,7 +34,8 @@ const mod = (value: number, by: number) => ((value % by) + by) % by
 /** The meshes of the train and the country, painted for the page. */
 function useParts(): Parts {
   // Draco is off (models use Meshopt), so no decoder is fetched from a CDN.
-  const { nodes } = useGLTF(expressUrl, false, true)
+  const { nodes, scene } = useGLTF(expressUrl, false, true)
+  useShared(expressUrl, scene)
 
   // The file has no normals; flat shading takes them from the faces.
   const paint = useMemo(
