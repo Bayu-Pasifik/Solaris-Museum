@@ -2,7 +2,11 @@
    known about the monster in the drawer. */
 
 .bestiary .backdrop.sky {
-  background: linear-gradient(#151033, var(--el-deep) 48%, var(--el-accent) 82%, var(--el-pale));
+  /* The clouds of the painted dusk are blended into the color of the element. */
+  background:
+    url('../assets/backdrops/bestiary.webp') center bottom / cover no-repeat,
+    linear-gradient(#151033, var(--el-deep) 48%, var(--el-accent) 82%, var(--el-pale));
+  background-blend-mode: soft-light, normal;
 }
 
 .bestiary > .viewport {

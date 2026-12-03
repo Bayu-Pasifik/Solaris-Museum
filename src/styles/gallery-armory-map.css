@@ -92,7 +92,10 @@
    the stage, the strip and the drawer of the Resonator hall. */
 
 .backdrop.sky {
-  background: linear-gradient(#8ccaff, #d4dbff 55%, #ffe0ee);
+  /* The painted sky (made with scripts/gen-backdrops.mjs); the gradient shows while it loads. */
+  background:
+    url('../assets/backdrops/map.webp') center bottom / cover no-repeat,
+    linear-gradient(#8ccaff, #d4dbff 55%, #ffe0ee);
   cursor: grab;
 }
 
