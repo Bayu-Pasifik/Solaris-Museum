@@ -30,6 +30,7 @@ import SoundButton from '../components/SoundButton'
 import SonataCard from '../components/SonataCard'
 import ChamberScene from '../three/ChamberScene'
 import { MONSTER_FOV } from '../three/MonsterStand'
+import Adaptive from '../three/Adaptive'
 
 /** 0 lets every set and every cost through. */
 type Filter = { set: number; cost: number }
@@ -169,6 +170,7 @@ function Chamber({ state, bestiary, echoes, current, walk }: ChamberProps) {
                 camera={{ position: [0, 3, 10], fov: MONSTER_FOV }}
                 dpr={[1, 2]}
               >
+                <Adaptive />
                 <Suspense fallback={null}>
                   <ChamberScene
                     element={element}

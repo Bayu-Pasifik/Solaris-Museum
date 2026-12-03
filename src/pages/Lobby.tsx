@@ -28,6 +28,7 @@ import SoundButton from '../components/SoundButton'
 import Disclaimer from '../components/Disclaimer'
 import ModeSwitch from '../components/ModeSwitch'
 import { lookAround, Stick, useWalkKeys } from '../components/WalkControls'
+import Adaptive from '../three/Adaptive'
 
 /** Pixels of a drag that walk from one door to the next. */
 const STRIDE = 220
@@ -243,6 +244,7 @@ export default function Lobby() {
             camera={{ position: [0, 2.4, 7], fov: LOBBY_FOV }}
             dpr={[1, 2]}
           >
+            <Adaptive />
             <Suspense fallback={null}>
               <LobbyScene
                 rooms={rooms}

@@ -25,6 +25,7 @@ import SceneBoundary from './SceneBoundary'
 import SearchButton from './SearchButton'
 import SoundButton from './SoundButton'
 import { lookAround, Stick, useWalkKeys } from './WalkControls'
+import Adaptive from '../three/Adaptive'
 
 /** Something that is on show in a hall. */
 export type Exhibit = { id: string; name: string }
@@ -227,6 +228,7 @@ export default function WingWalk<T extends Exhibit>({
         <SceneBoundary message="The 3D view failed to load.">
           {/* Clicking a stand is a mouse shortcut. The buttons below are for keyboard and screen readers. */}
           <Canvas flat aria-hidden="true" camera={{ position: [0, 1.6, 4] }} dpr={[1, 2]}>
+            <Adaptive />
             <Suspense fallback={null}>
               <Scene
                 items={list}

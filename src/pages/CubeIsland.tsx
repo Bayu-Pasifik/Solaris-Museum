@@ -17,6 +17,7 @@ import SoundButton from '../components/SoundButton'
 import { lookAround, Stick, useWalkKeys } from '../components/WalkControls'
 import type { Places } from '../three/CubeCritter'
 import CubeIslandScene from '../three/CubeIslandScene'
+import Adaptive from '../three/Adaptive'
 
 /** Cube Island: the island where the cubes hop about, seen from above or walked over. */
 export default function CubeIsland() {
@@ -89,6 +90,7 @@ export default function CubeIsland() {
             camera={{ position: [0, 31, 44], far: 600 }}
             dpr={[1, 1.5]}
           >
+            <Adaptive max={1.5} />
             <Suspense fallback={null}>
               <CubeIslandScene
                 cubes={cubes}

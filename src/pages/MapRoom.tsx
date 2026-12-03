@@ -16,6 +16,7 @@ import SceneBoundary from '../components/SceneBoundary'
 import SearchButton from '../components/SearchButton'
 import SoundButton from '../components/SoundButton'
 import WorldScene, { WORLD_FOV } from '../three/WorldScene'
+import Adaptive from '../three/Adaptive'
 
 export default function MapRoom() {
   const params = useParams()
@@ -114,6 +115,7 @@ export default function MapRoom() {
                 camera={{ position: [0, 18, 36], fov: WORLD_FOV }}
                 dpr={[1, 2]}
               >
+                <Adaptive />
                 <Suspense fallback={null}>
                   <WorldScene
                     regions={regions}

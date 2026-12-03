@@ -7,6 +7,7 @@ import { rarityTheme, type Weapon } from '../lib/weapons'
 import Podium from '../three/Podium'
 import WeaponModel from '../three/WeaponModel'
 import SceneBoundary from './SceneBoundary'
+import Adaptive from '../three/Adaptive'
 
 /** Where the camera starts, and the point that it looks at. */
 const EYE: [number, number, number] = [0, 1.15, 3.65]
@@ -63,6 +64,7 @@ export default function WeaponViewer({ weapon, onReady = noop }: Props) {
       <SceneBoundary message={`Model ${weapon.name} failed to load.`}>
         {/* flat: no tone mapping, so unlit anime textures keep their colors. */}
         <Canvas flat camera={{ position: EYE, fov: 35 }} dpr={[1, 2]}>
+          <Adaptive />
           <Podium theme={rarityTheme(weapon.rarity)} />
           <Suspense fallback={null}>
             <WeaponModel url={assetUrl(weapon.model)} onReady={onReady} />

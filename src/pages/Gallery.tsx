@@ -26,6 +26,7 @@ import SearchButton from '../components/SearchButton'
 import SoundButton from '../components/SoundButton'
 import GalleryScene, { GALLERY_FOV, newScroll, type Scroll } from '../three/GalleryScene'
 import { DRAG } from '../three/Frame'
+import Adaptive from '../three/Adaptive'
 
 const choosable = (list: ReturnType<typeof pieces>) =>
   list.filter((piece): piece is Choosable => piece.kind !== 'banner')
@@ -161,6 +162,7 @@ function Wall({ state, walk }: WallProps) {
                 camera={{ position: [0, 5, 2], fov: GALLERY_FOV }}
                 dpr={[1, 2]}
               >
+                <Adaptive />
                 <Suspense fallback={null}>
                   <GalleryScene
                     pieces={shown}

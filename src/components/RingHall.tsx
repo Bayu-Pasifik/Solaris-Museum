@@ -17,6 +17,7 @@ import LoadingOverlay from './LoadingOverlay'
 import SceneBoundary from './SceneBoundary'
 import SearchButton from './SearchButton'
 import SoundButton from './SoundButton'
+import Adaptive from '../three/Adaptive'
 
 /** Pixels at the foot of the hall that the name of the chosen panel covers. */
 const CAPTION = 80
@@ -180,6 +181,7 @@ export default function RingHall({
             camera={{ position: [0, 2.5, 9], fov: RING_FOV }}
             dpr={[1, 2]}
           >
+            <Adaptive />
             {scene({
               insets: reading ? insets : { ...insets, bottom: insets.bottom + CAPTION },
               onSelect: (next) => open(next, reading || next === current),

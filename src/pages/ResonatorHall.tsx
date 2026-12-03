@@ -31,6 +31,7 @@ import FlatArt from '../components/FlatArt'
 import ModeSwitch from '../components/ModeSwitch'
 import ResonatorWalk from '../components/ResonatorWalk'
 import ElementParticles from '../three/ElementParticles'
+import Adaptive from '../three/Adaptive'
 
 // The Spine player is big, so it is only loaded when the visitor asks for the art.
 const Live2dArt = lazy(() => import('../components/Live2dArt'))
@@ -111,6 +112,7 @@ function Stage({ character, view, weapons }: StageProps) {
           <SceneBoundary message={`Model ${character.name} failed to load.`}>
             {/* flat: no tone mapping, so unlit anime textures keep their colors. */}
             <Canvas flat camera={{ position: [0, 0.98, 3.65], fov: 35 }} dpr={[1, 2]}>
+              <Adaptive />
               <ambientLight intensity={0.8} />
               <directionalLight position={[2, 4, 3]} intensity={1.6} />
               <Podium theme={theme} />

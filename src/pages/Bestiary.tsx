@@ -28,6 +28,7 @@ import SearchButton from '../components/SearchButton'
 import SoundButton from '../components/SoundButton'
 import ArenaScene from '../three/ArenaScene'
 import { MONSTER_FOV } from '../three/MonsterStand'
+import Adaptive from '../three/Adaptive'
 
 type ArenaProps = {
   state: ReturnType<typeof useBestiary>
@@ -118,6 +119,7 @@ function Arena({ state, monsters, current, walk }: ArenaProps) {
                 camera={{ position: [0, 3, 10], fov: MONSTER_FOV }}
                 dpr={[1, 2]}
               >
+                <Adaptive />
                 <Suspense fallback={null}>
                   <ArenaScene
                     element={element}
