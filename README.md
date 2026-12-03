@@ -13,6 +13,19 @@ npm install
 npm run dev
 ```
 
+## Smoke test
+
+```bash
+npm run build
+npm run smoke
+```
+
+Opens every room of the built site in a headless browser and lists the ones with a script error,
+a missing file, no heading, no 3D scene, an image without `alt` or a button without a name. It starts
+`vite preview` on a free port itself, or takes the address of a running server as an argument. It needs
+the assets below, so it runs on this machine and not in CI. The first run asks for a browser:
+`npx playwright install chromium`.
+
 ## Assets (not in Git)
 
 `public/models/`, `public/data/`, `public/art/` and `public/audio/` are ignored on purpose. Put
