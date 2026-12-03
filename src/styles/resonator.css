@@ -1,0 +1,705 @@
+/* Resonator hall: one stage that fills the screen, the strip of faces below it and the
+   dossier in a drawer at the right. */
+
+.gallery {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 620px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.gallery > :not(.backdrop, .drawer) {
+  position: relative;
+  z-index: 1;
+  transition: margin-right 0.3s;
+}
+
+.gallery > .viewport {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gallery .pill {
+  background: var(--page);
+}
+
+.gallery .pill[aria-pressed='true'],
+.gallery .pill[aria-expanded='true'] {
+  border-color: var(--el-deep);
+  background: var(--el-deep);
+  color: #fff;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px 0;
+}
+
+.plate {
+  padding: 6px 18px 8px;
+  border: var(--ink-border);
+  border-radius: 15px;
+  background: var(--page);
+  box-shadow: 5px 6px 0 var(--el-accent);
+}
+
+.plate h1 {
+  font-size: 22px;
+}
+
+.plate h1 span {
+  margin-left: 8px;
+  color: var(--el-deep);
+  font-size: 14px;
+  font-style: normal;
+}
+
+.plate p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.switches div {
+  display: flex;
+  gap: 6px;
+}
+
+.controls .outfits,
+.controls .acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 18px;
+  border: 0;
+}
+
+.controls .outfits {
+  gap: 14px;
+}
+
+.outfits div {
+  display: flex;
+  gap: 6px;
+}
+
+.outfits select {
+  max-width: min(260px, 100%);
+  color: var(--text);
+}
+
+.flat-art {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.live2d {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.live2d > div,
+.live2d > div > div {
+  position: absolute;
+  inset: 0;
+}
+
+.live2d .notice {
+  position: relative;
+  top: 45%;
+}
+
+/* The strip: search and filters at the left, the faces in one row. */
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  padding: 10px 18px;
+  border-top: var(--ink-border);
+  background: var(--page);
+}
+
+.finder {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 220px;
+}
+
+.finder sakuga-input {
+  --sk-input-width: 100%;
+  display: block;
+}
+
+.finder .count {
+  gap: 8px;
+}
+
+.finder .count span {
+  margin-right: auto;
+}
+
+.filters {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, calc(100% - 36px));
+  padding: 14px;
+  border: var(--ink-border);
+  border-radius: 16px;
+  background: var(--page);
+  box-shadow: var(--hard-shadow);
+}
+
+.strip ul {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 4px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.strip li {
+  flex: none;
+}
+
+.strip .face {
+  width: 74px;
+}
+
+.strip .face .name {
+  -webkit-line-clamp: 1;
+}
+
+/* A face that chooses something in the scene instead of opening a page. */
+.strip button.face {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.strip button.face[aria-current='location'] .portrait {
+  border-color: var(--text);
+  box-shadow: 3px 4px 0 var(--el-accent);
+}
+
+/* The dossier drawer. */
+
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100%);
+  padding: 14px;
+  overflow-y: auto;
+  border-left: var(--ink-border);
+  background: var(--page);
+  animation: drawer-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.drawer .close {
+  flex: none;
+  align-self: flex-end;
+  margin-bottom: 10px;
+}
+
+.drawer .dossier {
+  flex: none;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* The notes stay in one small line at the bottom, so the room still fits the screen. */
+.gallery-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 12px;
+  padding: 0 18px 6px;
+  background: var(--page);
+  text-align: center;
+}
+
+.gallery-foot .disclaimer {
+  margin: 0;
+  font-size: 11px;
+}
+
+/* On wide screens the stage moves aside, so the drawer does not cover the character. */
+@media (min-width: 1000px) {
+  .gallery.reading > :not(.backdrop, .drawer) {
+    margin-right: 460px;
+  }
+}
+
+@media (max-width: 760px) {
+  .gallery {
+    min-height: 660px;
+  }
+
+  .switches {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  /* One row that scrolls, so the buttons do not push the stage away. */
+  .controls .outfits,
+  .controls .acts {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .controls .pill {
+    flex: none;
+  }
+
+  .strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .finder {
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+  }
+
+  .finder sakuga-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .drawer {
+    top: 18%;
+    border-top: var(--ink-border);
+    border-left: 0;
+    border-radius: 18px 18px 0 0;
+    animation-name: sheet-in;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer {
+    animation: none;
+  }
+
+  .gallery > :not(.backdrop, .drawer) {
+    transition: none;
+  }
+}
+
+
+/* Stage backdrop, from back to front: sky, halftone, speed lines, splash art. */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 48% at 50% 62%, #ffffffcc, transparent 72%),
+    linear-gradient(
+      168deg,
+      var(--el-deep) 0%,
+      var(--el-accent) 44%,
+      var(--el-pale) 78%,
+      #fff 100%
+    );
+}
+
+.halftone,
+.speedlines {
+  position: absolute;
+  inset: 0;
+}
+
+/* Two screens of dots: light ones from the top, dark ones from the floor. */
+.halftone::before,
+.halftone::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.halftone::before {
+  background: radial-gradient(circle, #ffffff66 32%, transparent 34%) 0 0 / 14px 14px;
+  mask-image: linear-gradient(150deg, #000, transparent 55%);
+}
+
+.halftone::after {
+  background: radial-gradient(circle, var(--el-deep) 30%, transparent 33%) 0 0 / 9px 9px;
+  opacity: 0.4;
+  mask-image: linear-gradient(to top left, #000, transparent 45%);
+}
+
+/* Uneven wedges around a point behind the character, hidden near that point. */
+.speedlines {
+  inset: -20%;
+  background: repeating-conic-gradient(
+    from 3deg at 50% 52%,
+    #fff 0deg 0.5deg,
+    transparent 0.9deg 5deg,
+    #fff 5.2deg 6.4deg,
+    transparent 6.8deg 11deg,
+    #fff 11.1deg 11.4deg,
+    transparent 11.8deg 17deg
+  );
+  mask-image: radial-gradient(ellipse at 50% 52%, transparent 24%, #000 62%);
+  opacity: 0.55;
+  animation: lines-in 0.7s steps(8) both;
+}
+
+.speedlines.flare {
+  animation: lines-flare 0.8s steps(10) both;
+}
+
+@keyframes lines-in {
+  from {
+    opacity: 1;
+    transform: scale(1.5) rotate(8deg);
+  }
+}
+
+@keyframes lines-flare {
+  0% {
+    opacity: 1;
+    transform: scale(0.8) rotate(-6deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.06) rotate(4deg);
+  }
+}
+
+.splash {
+  position: absolute;
+  top: 2%;
+  right: -9%;
+  height: 112%;
+  opacity: 0.5;
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 90%);
+  animation: splash-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+}
+
+.loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(280px, 80%);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* Below the stage: profile, voice lines and skills. */
+
+.exhibit {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+}
+
+.dossier {
+  padding-bottom: 18px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 14px 16px;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.dossier .pill[aria-pressed='true'] {
+  border-color: var(--el-deep);
+  background: var(--el-deep);
+}
+
+.dossier .notice {
+  margin: 0;
+  padding: 18px 16px 0;
+  color: var(--mute);
+  text-align: left;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px 0;
+  overflow-wrap: anywhere;
+}
+
+.panel h3,
+.panel h4,
+.panel p {
+  margin: 0;
+}
+
+.panel h3 {
+  font: italic 800 19px / 1.25 var(--display);
+}
+
+.panel h4 {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.prose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 68ch;
+}
+
+.panel .nickname {
+  align-self: start;
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: var(--el-deep);
+  color: #fff;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.facts div {
+  padding: 8px 12px;
+  border-left: 4px solid var(--el-accent);
+  border-radius: 4px 10px 10px 4px;
+  background: var(--chip);
+}
+
+.facts dt {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.dossier details {
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+}
+
+.dossier summary {
+  padding: 10px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dossier details .prose {
+  padding: 0 12px 14px;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 460px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.line:hover:enabled {
+  border-color: var(--text);
+}
+
+.line:disabled {
+  cursor: default;
+}
+
+.line[aria-pressed='true'] {
+  border-color: var(--el-deep);
+  background: var(--el-pale);
+}
+
+.line > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--el-deep);
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.line:disabled > i {
+  background: var(--mute);
+}
+
+.line b {
+  display: block;
+  font-size: 13px;
+}
+
+.line span span {
+  color: var(--mute);
+  font-size: 13px;
+  white-space: pre-line;
+}
+
+.line[aria-pressed='true'] span span {
+  color: var(--text);
+}
+
+.skills {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skills summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.skills summary::after {
+  margin-left: auto;
+  content: '+';
+  font-size: 20px;
+}
+
+.skills details[open] summary::after {
+  content: '−';
+}
+
+.skills small {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* The icons of the game are white, so they sit on a dark tile. */
+.skill-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--el-deep);
+}
+
+.skill-icon img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.keepsakes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keepsakes li {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+}
+
+/* A soft spot of the element color behind the piece. */
+.keepsakes img {
+  width: 100%;
+  height: 160px;
+  border-radius: 10px;
+  background: radial-gradient(circle, var(--el-pale), var(--chip));
+  object-fit: contain;
+}
+

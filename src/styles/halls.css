@@ -1,0 +1,382 @@
+/* The ring halls (Library, Glossary, Messages and Documents): a 3D hall fills the screen, with every
+   entry in the strip below it and the chosen one in the drawer. */
+
+.ring-hall .backdrop.sky {
+  background: #2c2766;
+  touch-action: none;
+  user-select: none;
+}
+
+.ring-hall.star-hall .backdrop.sky {
+  background: #141038;
+}
+
+.ring-hall.signal-hall .backdrop.sky {
+  background: #241d5c;
+}
+
+.ring-hall.cloud-hall .backdrop.sky {
+  background: #c9cdfa;
+}
+
+.ring-hall > .viewport {
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 14px;
+}
+
+/* The arrows stand at the sides, halfway up the free space. */
+.ring-hall .walk {
+  position: absolute;
+  top: calc(50% - 22px);
+  right: 14px;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 4px;
+  border: var(--ink-border);
+  box-shadow: 4px 5px 0 var(--el-accent);
+  font-size: 26px;
+  pointer-events: auto;
+}
+
+.ring-hall .walk.back {
+  right: auto;
+  left: 14px;
+}
+
+.ring-hall .walk:disabled {
+  visibility: hidden;
+}
+
+/* The name of the chosen story, and the button that opens it. */
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: min(640px, 100%);
+  margin-bottom: 40px;
+  padding: 10px 14px 10px 20px;
+  border: var(--ink-border);
+  border-radius: 16px;
+  background: var(--page);
+  box-shadow: 5px 6px 0 var(--el-accent);
+  pointer-events: auto;
+}
+
+.caption p {
+  min-width: 0;
+  margin: 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.caption b {
+  display: block;
+  color: var(--text);
+  font: italic 800 18px / 1.25 var(--display);
+}
+
+.caption .button {
+  flex: none;
+}
+
+.ring-hall .switches div {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.finder select {
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--page);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.volume {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 168px;
+  height: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  text-decoration: none;
+}
+
+.volume:hover {
+  border-color: var(--text);
+}
+
+.volume[aria-current='page'] {
+  border-color: var(--el-deep);
+  background: var(--el-pale);
+  box-shadow: 3px 4px 0 var(--el-accent);
+}
+
+.volume img {
+  width: 100%;
+  height: 64px;
+  border-radius: 8px;
+  background: var(--chip);
+  object-fit: cover;
+}
+
+.volume img[hidden] {
+  display: none;
+}
+
+.volume b,
+.volume small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.volume b {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.volume small {
+  color: var(--mute);
+  font-size: 11.5px;
+}
+
+/* The letters are many and short. */
+.star-hall .switches .pill {
+  min-width: 34px;
+  justify-content: center;
+  padding-inline: 8px;
+}
+
+.volume .avatar {
+  align-self: flex-start;
+}
+
+.term-report {
+  gap: 10px;
+  padding: 18px;
+}
+
+.ring-hall .term-report h2,
+.wing-hall .term-report h2 {
+  padding: 0;
+  font: italic 800 24px / 1.25 var(--display);
+}
+
+/* The scripts are long, so the reader gets more room than other drawers. */
+.ring-hall .drawer {
+  width: min(560px, 100%);
+}
+
+@media (min-width: 1100px) {
+  .gallery.ring-hall.reading > :not(.backdrop, .drawer) {
+    margin-right: 560px;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1099px) {
+  .gallery.ring-hall.reading > :not(.backdrop, .drawer) {
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .ring-hall .switches div {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  .ring-hall .finder select {
+    flex: 1;
+  }
+
+  /* Still read aloud, but the search and the chapters need the whole row. */
+  .ring-hall .finder [role='status'] {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    white-space: nowrap;
+  }
+
+  .volume {
+    width: 136px;
+  }
+
+  .volume img {
+    height: 48px;
+  }
+
+  .caption {
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 8px 10px 8px 14px;
+  }
+
+  .caption b {
+    font-size: 15px;
+  }
+
+  .caption .button {
+    padding-inline: 14px;
+  }
+
+  /* A story is read on the whole sheet. */
+  .open-hall.ring-hall .drawer {
+    top: 12%;
+  }
+}
+
+.reader .panel > img,
+.reader .panel > a > img {
+  width: 100%;
+  height: auto;
+  border: var(--ink-border);
+  border-radius: 14px;
+}
+
+/* Items: an icon is shown whole, in the strip too. */
+.items-hall .volume img {
+  object-fit: contain;
+}
+
+/* The icon stands in the middle of the report, in a frame of its rarity. */
+.reader .panel > img.item-icon {
+  width: min(180px, 60%);
+  margin-inline: auto;
+  background: var(--chip);
+  border-width: 4px;
+}
+
+/* Dialogues: the lines of a talk, each in a bubble of its own. */
+.reader .panel .talk ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reader .panel .talk li b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--el-deep);
+}
+
+.reader .panel .talk li p {
+  width: fit-content;
+  margin: 0;
+  padding: 7px 13px;
+  background: var(--chip);
+  border-radius: 4px 14px 14px;
+}
+
+/* Loading Screens: one heading for every tip. */
+.reader .panel article h3 {
+  margin: 14px 0 4px;
+  font: italic 800 17px / 1.3 var(--display);
+}
+
+.reader .notice {
+  text-align: left;
+}
+
+.script {
+  gap: 22px;
+  /* A page turn scrolls here. */
+  scroll-margin-top: 8px;
+}
+
+.script section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.script h3 {
+  padding: 6px 12px;
+  border-left: 5px solid var(--el-accent);
+  border-radius: 4px 10px 10px 4px;
+  background: var(--chip);
+  font-size: 15px;
+}
+
+.say {
+  max-width: 68ch;
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+.say > b {
+  color: var(--el-deep);
+  font-size: 13px;
+}
+
+.say.note {
+  color: var(--mute);
+  font-style: italic;
+}
+
+.say ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.say li {
+  padding: 3px 12px;
+  border: 1.5px solid var(--el-accent);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.say li::before {
+  content: '▸ ';
+}
+
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--line);
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.turn .pill {
+  color: var(--text);
+}
+
+.turn .pill:disabled {
+  border-color: var(--line);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.turn select {
+  padding: 2px 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
+  font: inherit;
+  color: var(--text);
+}
+
+/* Title plates of the Gallery. */
+

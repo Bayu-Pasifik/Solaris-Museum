@@ -1,0 +1,436 @@
+/* The layers are placed in shares of the 388 x 72 background. The plates of the game are
+   dark, so the name is white. */
+.title-plate {
+  display: block;
+  position: relative;
+  aspect-ratio: 388 / 72;
+  container-type: inline-size;
+}
+
+.title-plate img {
+  position: absolute;
+  bottom: 0;
+}
+
+.title-plate .background {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.title-plate .left {
+  left: 0;
+  width: 36%;
+}
+
+.title-plate .right {
+  right: 0;
+  width: 41%;
+}
+
+.title-plate .avatar {
+  left: 4%;
+  bottom: 8%;
+  width: 30%;
+}
+
+.title-plate span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 18%;
+  color: #fff;
+  font: 700 4.6cqw / 1.15 var(--display);
+  text-align: center;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 8px #000;
+}
+
+/* Armory: the note under a weapon skill. */
+.panel .ranks {
+  color: var(--mute);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .hall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .roster {
+    order: 2;
+  }
+
+  /* Shorter viewer on narrow screens, so the podium fits the width. */
+  .viewer .viewport {
+    height: 420px;
+  }
+
+  .splash {
+    right: -34%;
+    height: 104%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .portrait {
+    transition: none;
+  }
+
+  .speedlines,
+  .speedlines.flare,
+  .splash,
+  .dialogue {
+    animation: none;
+  }
+}
+
+/* Map room and Gallery: the sky fills the screen, with the bars floating over it. They share
+   the stage, the strip and the drawer of the Resonator hall. */
+
+.backdrop.sky {
+  background: linear-gradient(#8ccaff, #d4dbff 55%, #ffe0ee);
+  cursor: grab;
+}
+
+.backdrop.sky:active {
+  cursor: grabbing;
+}
+
+.backdrop.sky.pointing {
+  cursor: pointer;
+}
+
+.backdrop.sky .notice {
+  padding-top: 30dvh;
+}
+
+/* The map shows through the top bar and the free space, and takes the pointer there. */
+.open-hall > .viewport,
+.open-hall .topbar,
+.open-hall .topbar .switches {
+  pointer-events: none;
+}
+
+.open-hall .topbar > *,
+.open-hall .topbar .switches > * {
+  pointer-events: auto;
+}
+
+.open-hall .topbar a.pill {
+  text-decoration: none;
+}
+
+.open-hall .pill[aria-current='page'] {
+  border-color: var(--el-deep);
+  background: var(--el-deep);
+  color: #fff;
+}
+
+.steer {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 18px;
+  margin: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.82);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.finder input {
+  min-width: 0;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  font: inherit;
+}
+
+.finder [role='status'] {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.place {
+  display: block;
+  width: 156px;
+  padding: 4px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  text-decoration: none;
+}
+
+.place:hover,
+.place.lit {
+  border-color: var(--text);
+  background: var(--chip);
+}
+
+.place[aria-current='page'] {
+  border-color: var(--el-deep);
+  box-shadow: 4px 4px 0 var(--el-accent);
+}
+
+.place img {
+  display: block;
+  width: 100%;
+  height: 68px;
+  border-radius: 8px;
+  background: var(--chip);
+  object-fit: cover;
+}
+
+/* The emblems of the game are white, so they sit on a dark tile. */
+.place img.emblem {
+  background: var(--text);
+  object-fit: contain;
+}
+
+.place b,
+.place small {
+  display: block;
+  overflow: hidden;
+  padding: 0 4px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place small {
+  color: var(--mute);
+  font-size: 11px;
+}
+
+.report h2 {
+  margin: 0;
+  font: italic 800 24px / 1.2 var(--display);
+}
+
+.report .view {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 688 / 328;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--chip);
+}
+
+.report article {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--line);
+}
+
+.report h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.report small {
+  color: var(--mute);
+}
+
+.report .prose {
+  margin-top: 12px;
+}
+
+.report .prose p {
+  margin: 0;
+}
+
+.drawer .tools {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.drawer .tools .close {
+  margin: 0 0 0 auto;
+}
+
+.drawer .tools a {
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  /* The regions take one row that scrolls. */
+  .open-hall .switches div {
+    max-width: 100%;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .open-hall .switches .pill {
+    flex: none;
+  }
+
+  /* The map stays in sight above the report. */
+  .open-hall .drawer {
+    top: 52%;
+  }
+
+  .steer {
+    display: none;
+  }
+
+  .place {
+    width: 132px;
+  }
+
+  .place img {
+    height: 56px;
+  }
+}
+
+/* Gallery: the hall of pieces, the arrows beside it and the chosen piece in the drawer. */
+
+.exhibit-hall .backdrop {
+  background: linear-gradient(var(--el-accent), var(--el-pale) 55%, #fff);
+  touch-action: none;
+  user-select: none;
+}
+
+.jumps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+}
+
+.exhibit-hall > .viewport,
+.lobby-hall > .viewport {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+}
+
+.exhibit-hall .walk,
+.lobby-hall .walk {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0 0 4px;
+  border: var(--ink-border);
+  box-shadow: 4px 5px 0 var(--el-accent);
+  font-size: 26px;
+  pointer-events: auto;
+}
+
+.exhibit-hall .walk.back,
+.lobby-hall .walk.back {
+  order: -1;
+  margin: 0;
+}
+
+.notice.plain {
+  border: var(--ink-border);
+  border-radius: 15px;
+  background: var(--page);
+}
+
+.place .title-plate {
+  margin: 20px 0;
+}
+
+.report .card-view {
+  aspect-ratio: 728 / 360;
+}
+
+.report .button {
+  margin-top: 6px;
+}
+
+/* A soft spot of the section color behind the plate. */
+.plate-view {
+  margin-bottom: 14px;
+  padding: 34px 10px;
+  border-radius: 12px;
+  background: radial-gradient(circle, var(--el-accent), var(--el-pale));
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* The icons of the game are light, so they sit on a dark tile. */
+.group-head img {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+  background: var(--text);
+}
+
+.feats {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feats li {
+  padding: 10px 0;
+  border-top: 1.5px solid var(--line);
+}
+
+.feats h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.feats h3 span {
+  color: #a86a00;
+  font-size: 12px;
+}
+
+.feats h3 small {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--chip);
+  font-size: 12px;
+}
+
+.feats p {
+  margin: 2px 0 0;
+  white-space: pre-line;
+}
+
+@media (max-width: 760px) {
+  .jumps {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .jumps .pill {
+    flex: none;
+  }
+
+  /* A list of achievements needs more room than a report of the map. */
+  .open-hall.exhibit-hall .drawer {
+    top: 42%;
+  }
+
+  .exhibit-hall .drawer .tools .pill {
+    padding-inline: 9px;
+  }
+
+  .place .title-plate {
+    margin: 16px 0;
+  }
+}
+
